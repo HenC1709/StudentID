@@ -1,7 +1,16 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import { ApiError, deactivateStudent, getStudent, uploadStudentPhoto } from '../../services/api'
+import {
+  ApiError,
+  deactivateStudent,
+  getStudent,
+  issueCredential,
+  listStudentCredentials,
+  uploadStudentPhoto,
+} from '../../services/api'
+import type { CredentialRecord } from '../../types/credentials'
 import type { StudentDetail } from '../../types/students'
+import { CredentialActions } from '../credentials/CredentialActions'
 import { CredentialStatusBadge } from './CredentialStatusBadge'
 
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024
@@ -10,40 +19,45 @@ const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 export function StudentDetailPage() {
   const { id } = useParams()
   const [student, setStudent] = useState<StudentDetail | null>(null)
-  const [loadedId, setLoadedId] = useState<string | null>(null)
+  const [credentials, setCredentials] = useState<CredentialRecord[]>([])
+  const [refreshTick, setRefreshTick] = useState(0)
+  const [loadedKey, setLoadedKey] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const [photoVersion, setPhotoVersion] = useState(0)
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
+  const [issuingCredential, setIssuingCredential] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [actionSuccess, setActionSuccess] = useState<string | null>(null)
 
   const [confirmDeactivate, setConfirmDeactivate] = useState(false)
   const [deactivating, setDeactivating] = useState(false)
 
-  const loading = Boolean(id) && loadedId !== id
+  const requestKey = id ? `${id}|${refreshTick}` : null
+  const loading = Boolean(requestKey) && loadedKey !== requestKey
 
   useEffect(() => {
-    if (!id) return
+    if (!id || !requestKey) return
     const controller = new AbortController()
 
-    getStudent(id, controller.signal)
-      .then((data) => {
+    Promise.all([getStudent(id, controller.signal), listStudentCredentials(id, controller.signal)])
+      .then(([studentData, credentialList]) => {
         if (!controller.signal.aborted) {
-          setStudent(data)
+          setStudent(studentData)
+          setCredentials(credentialList)
           setError(null)
-          setLoadedId(id)
+          setLoadedKey(requestKey)
         }
       })
       .catch((err: unknown) => {
         if (!controller.signal.aborted) {
           setError(err instanceof ApiError ? err.message : 'No se pudo cargar el estudiante.')
-          setLoadedId(id)
+          setLoadedKey(requestKey)
         }
       })
 
     return () => controller.abort()
-  }, [id])
+  }, [id, requestKey])
 
   async function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -72,6 +86,22 @@ export function StudentDetailPage() {
       setActionError(err instanceof ApiError ? err.message : 'No se pudo subir la fotografía.')
     } finally {
       setUploadingPhoto(false)
+    }
+  }
+
+  async function handleIssueForStudent() {
+    if (!student) return
+    setActionError(null)
+    setActionSuccess(null)
+    setIssuingCredential(true)
+    try {
+      const created = await issueCredential({ studentId: student.id })
+      setActionSuccess(`Credencial ${created.credentialNumber} emitida correctamente.`)
+      setRefreshTick((n) => n + 1)
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : 'No se pudo emitir la credencial.')
+    } finally {
+      setIssuingCredential(false)
     }
   }
 
@@ -238,6 +268,69 @@ export function StudentDetailPage() {
                 </div>
               )}
             </dl>
+          </div>
+
+          <div className="rounded-md border border-border bg-surface">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+              <div>
+                <h2 className="text-sm font-semibold text-primary">Credenciales e historial</h2>
+                <p className="text-xs text-muted">
+                  Se preserva cada credencial emitida, reemplazada o revocada.
+                </p>
+              </div>
+              {student.isActive &&
+                !credentials.some((c) => c.status === 'Active' || c.status === 'Suspended') && (
+                  <button
+                    type="button"
+                    disabled={issuingCredential}
+                    onClick={handleIssueForStudent}
+                    className="rounded-md bg-primary px-3.5 py-1.5 text-xs font-medium text-surface hover:opacity-90 disabled:opacity-60"
+                  >
+                    {issuingCredential ? 'Emitiendo…' : 'Emitir credencial'}
+                  </button>
+                )}
+            </div>
+
+            {!student.isActive && (
+              <p className="border-b border-border bg-background/60 px-5 py-2.5 text-xs text-muted">
+                Este estudiante está inactivo: no se pueden emitir ni renovar credenciales.
+              </p>
+            )}
+
+            {credentials.length === 0 ? (
+              <p className="px-5 py-4 text-sm text-muted">
+                Este estudiante aún no tiene credenciales emitidas.
+              </p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {credentials.map((cred) => (
+                  <li key={cred.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-sm">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-semibold text-primary">
+                          {cred.credentialNumber}
+                        </span>
+                        <CredentialStatusBadge status={cred.effectiveStatus} />
+                      </div>
+                      <p className="mt-1 text-xs text-muted">
+                        Emitida: {cred.issuedAt.slice(0, 10)} · Vence: {cred.expiresAt.slice(0, 10)}
+                        {cred.replacedByCredentialNumber
+                          ? ` · Reemplazada por ${cred.replacedByCredentialNumber}`
+                          : ''}
+                      </p>
+                    </div>
+                    <CredentialActions
+                      credential={cred}
+                      onChanged={(msg) => {
+                        setActionSuccess(msg)
+                        setRefreshTick((n) => n + 1)
+                      }}
+                      onError={(msg) => setActionError(msg || null)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {student.isActive && (

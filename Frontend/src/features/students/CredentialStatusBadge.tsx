@@ -1,6 +1,9 @@
+import type { CredentialEffectiveStatus } from '../../types/credentials'
 import type { CredentialStatusValue } from '../../types/students'
 
-const STATUS_META: Record<CredentialStatusValue, { label: string; className: string }> = {
+type BadgeStatus = CredentialStatusValue | CredentialEffectiveStatus
+
+const STATUS_META: Record<BadgeStatus, { label: string; className: string }> = {
   Active: {
     label: 'Vigente',
     className: 'border-success/30 bg-success/10 text-success',
@@ -17,13 +20,17 @@ const STATUS_META: Record<CredentialStatusValue, { label: string; className: str
     label: 'Revocada',
     className: 'border-danger/30 bg-danger/10 text-danger',
   },
+  Superseded: {
+    label: 'Reemplazada',
+    className: 'border-border bg-background text-muted',
+  },
   None: {
     label: 'Sin credencial',
     className: 'border-border bg-background text-muted',
   },
 }
 
-export function CredentialStatusBadge({ status }: { status: CredentialStatusValue }) {
+export function CredentialStatusBadge({ status }: { status: BadgeStatus }) {
   const meta = STATUS_META[status] ?? STATUS_META.None
   return (
     <span className={`inline-flex rounded border px-2 py-0.5 text-xs font-medium ${meta.className}`}>

@@ -143,6 +143,9 @@ describe('Student Management flows (Sprint 3)', () => {
       if (url === `/api/students/${SAMPLE_STUDENT.id}`) {
         return jsonResponse(SAMPLE_STUDENT)
       }
+      if (url === `/api/students/${SAMPLE_STUDENT.id}/credentials`) {
+        return jsonResponse([])
+      }
       throw new Error(`Unexpected fetch: ${url}`)
     })
 
@@ -189,6 +192,9 @@ describe('Student Management flows (Sprint 3)', () => {
       if (url === `/api/students/${SAMPLE_STUDENT.id}`) {
         return jsonResponse(putCalled ? updatedStudent : SAMPLE_STUDENT)
       }
+      if (url === `/api/students/${SAMPLE_STUDENT.id}/credentials`) {
+        return jsonResponse([])
+      }
       throw new Error(`Unexpected fetch: ${url}`)
     })
 
@@ -219,6 +225,7 @@ describe('Student Management flows (Sprint 3)', () => {
       if (url === '/api/auth/me') return jsonResponse(ADMIN_USER)
       if (url === '/api/auth/csrf') return jsonResponse({ token: 'csrf-deact' })
       if (url === `/api/students/${SAMPLE_STUDENT.id}`) return jsonResponse(SAMPLE_STUDENT)
+      if (url === `/api/students/${SAMPLE_STUDENT.id}/credentials`) return jsonResponse([])
       if (url === `/api/students/${SAMPLE_STUDENT.id}/deactivate` && init?.method === 'POST') {
         deactivateCalls += 1
         return jsonResponse(deactivatedStudent)
