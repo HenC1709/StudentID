@@ -13,6 +13,7 @@ namespace StudentID.Api.Controllers;
 [Authorize(Policy = Policies.StudentManagement)]
 public sealed class CredentialsController(
     ICredentialService credentialService,
+    ICredentialCardService cardService,
     IQrCodeService qrCodeService) : ControllerBase
 {
     [HttpGet]
@@ -72,6 +73,33 @@ public sealed class CredentialsController(
 
         var png = qrCodeService.GeneratePng(token);
         return File(png, "image/png");
+    }
+
+    [HttpGet("{id:guid}/card")]
+    public async Task<ActionResult<CredentialCardDto>> GetCardPreview(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var card = await cardService.GetCardPreviewAsync(id, cancellationToken);
+        return card is null
+            ? NotFound(new ApiErrorResponse("Credential not found."))
+            : Ok(card);
+    }
+
+    [HttpGet("{id:guid}/pdf")]
+    public async Task<IActionResult> DownloadPdf(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var pdf = await cardService.GeneratePdfAsync(id, cancellationToken);
+        if (pdf is null)
+        {
+            return NotFound(new ApiErrorResponse("Credential not found."));
+        }
+
+        Response.Headers.CacheControl = "private, no-store";
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return File(pdf.Bytes, "application/pdf", pdf.FileName);
     }
 
     [HttpPost]

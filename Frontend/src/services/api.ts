@@ -1,5 +1,9 @@
 import type { CurrentUser, InstitutionSettings } from '../types/auth'
-import type { CredentialListQuery, CredentialRecord } from '../types/credentials'
+import type {
+  CredentialCardPreview,
+  CredentialListQuery,
+  CredentialRecord,
+} from '../types/credentials'
 import type {
   AcademicProgram,
   PagedResponse,
@@ -264,6 +268,34 @@ export function reactivateCredential(id: string): Promise<CredentialRecord> {
 
 export function revokeCredential(id: string): Promise<CredentialRecord> {
   return requestJson<CredentialRecord>(`/api/credentials/${id}/revoke`, { method: 'POST' })
+}
+
+export function getCredentialCard(
+  id: string,
+  signal?: AbortSignal,
+): Promise<CredentialCardPreview> {
+  return requestJson<CredentialCardPreview>(`/api/credentials/${id}/card`, { signal })
+}
+
+export async function downloadCredentialPdf(
+  id: string,
+  fallbackFileName: string,
+): Promise<{ blob: Blob; fileName: string }> {
+  const response = await fetch(`/api/credentials/${id}/pdf`, {
+    method: 'GET',
+    credentials: 'include',
+    headers: { Accept: 'application/pdf' },
+  })
+
+  if (!response.ok) {
+    throw new ApiError(response.status, await parseErrorMessage(response))
+  }
+
+  const disposition = response.headers.get('Content-Disposition') ?? ''
+  const match = disposition.match(/filename="?([^";]+)"?/i)
+  const fileName = match?.[1] ?? fallbackFileName
+  const blob = await response.blob()
+  return { blob, fileName }
 }
 
 export function verifyCredentialByToken(
