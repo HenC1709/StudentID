@@ -27,7 +27,7 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen bg-background text-ink lg:flex">
-      <header className="flex items-center justify-between border-b border-border bg-surface px-4 py-3 lg:hidden">
+      <header className="flex items-center justify-between border-b border-border bg-surface px-4 py-3 lg:hidden print:hidden">
         <div className="min-w-0">
           <p className="truncate text-[11px] font-medium tracking-wider text-accent uppercase">
             Northbridge Institute
@@ -50,7 +50,7 @@ export function AppLayout() {
         aria-label="Navegación principal"
         className={`${
           menuOpen ? 'block' : 'hidden'
-        } border-b border-border bg-surface lg:flex lg:w-60 lg:shrink-0 lg:flex-col lg:border-r lg:border-b-0`}
+        } border-b border-border bg-surface lg:flex lg:w-60 lg:shrink-0 lg:flex-col lg:border-r lg:border-b-0 print:hidden`}
       >
         <div className="hidden border-b border-border px-5 py-5 lg:block">
           <p className="text-[11px] font-medium tracking-wider text-accent uppercase">
@@ -98,8 +98,8 @@ export function AppLayout() {
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        <div className="mx-auto w-full max-w-5xl">
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:p-0">
+        <div className="mx-auto w-full max-w-5xl print:max-w-none">
           <Outlet />
         </div>
       </main>

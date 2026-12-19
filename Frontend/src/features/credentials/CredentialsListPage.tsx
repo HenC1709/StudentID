@@ -333,14 +333,22 @@ export function CredentialsListPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <CredentialActions
-                        credential={cred}
-                        onChanged={(msg) => {
-                          setFeedbackSuccess(msg)
-                          setRefreshTick((n) => n + 1)
-                        }}
-                        onError={(msg) => setFeedbackError(msg || null)}
-                      />
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <Link
+                          to={`/credentials/${cred.id}/card`}
+                          className="text-xs font-medium text-primary hover:text-accent hover:underline"
+                        >
+                          Tarjeta / PDF
+                        </Link>
+                        <CredentialActions
+                          credential={cred}
+                          onChanged={(msg) => {
+                            setFeedbackSuccess(msg)
+                            setRefreshTick((n) => n + 1)
+                          }}
+                          onError={(msg) => setFeedbackError(msg || null)}
+                        />
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -368,14 +376,22 @@ export function CredentialsListPage() {
                     Reemplazada por {cred.replacedByCredentialNumber}
                   </p>
                 )}
-                <CredentialActions
-                  credential={cred}
-                  onChanged={(msg) => {
-                    setFeedbackSuccess(msg)
-                    setRefreshTick((n) => n + 1)
-                  }}
-                  onError={(msg) => setFeedbackError(msg || null)}
-                />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Link
+                    to={`/credentials/${cred.id}/card`}
+                    className="text-xs font-medium text-primary hover:text-accent hover:underline"
+                  >
+                    Tarjeta / PDF
+                  </Link>
+                  <CredentialActions
+                    credential={cred}
+                    onChanged={(msg) => {
+                      setFeedbackSuccess(msg)
+                      setRefreshTick((n) => n + 1)
+                    }}
+                    onError={(msg) => setFeedbackError(msg || null)}
+                  />
+                </div>
               </li>
             ))}
           </ul>

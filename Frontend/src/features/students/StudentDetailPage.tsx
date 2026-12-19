@@ -313,6 +313,12 @@ export function StudentDetailPage() {
                             {cred.credentialNumber}
                           </span>
                           <CredentialStatusBadge status={cred.effectiveStatus} />
+                          <Link
+                            to={`/credentials/${cred.id}/card`}
+                            className="text-xs font-medium text-primary hover:text-accent hover:underline"
+                          >
+                            Tarjeta / PDF
+                          </Link>
                           {(cred.status === 'Active' || cred.status === 'Suspended') && (
                             <button
                               type="button"

@@ -94,6 +94,7 @@ builder.Services.AddScoped<IInstitutionSettingsService, InstitutionSettingsServi
 builder.Services.AddScoped<IAcademicProgramService, AcademicProgramService>();
 builder.Services.AddScoped<IStudentService, StudentService>();
 builder.Services.AddScoped<ICredentialService, CredentialService>();
+builder.Services.AddScoped<ICredentialCardService, CredentialCardService>();
 builder.Services.AddScoped<IVerificationService, VerificationService>();
 builder.Services.AddControllers();
 

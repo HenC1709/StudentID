@@ -30,3 +30,27 @@ export interface CredentialListQuery {
   page?: number
   pageSize?: number
 }
+
+export interface CredentialCardPreview {
+  credentialId: string
+  studentId: string
+  institutionName: string
+  institutionLogoPath: string | null
+  verificationInstructions: string
+  studentFirstName: string
+  studentLastName: string
+  studentCode: string
+  programCode: string
+  programName: string
+  hasPhoto: boolean
+  studentPhotoUrl: string | null
+  credentialNumber: string
+  issuedAt: string
+  expiresAt: string
+  status: 'Active' | 'Suspended' | 'Revoked' | 'Superseded'
+  effectiveStatus: CredentialEffectiveStatus
+  qrCodeUrl: string
+  pdfDownloadUrl: string
+  cardWidthMm: number
+  cardHeightMm: number
+}

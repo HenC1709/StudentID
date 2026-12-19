@@ -30,3 +30,30 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+@page {
+  size: 85.6mm 53.98mm;
+  margin: 0;
+}
+
+@media print {
+  body {
+    background-color: #ffffff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .cr80-print-card {
+    width: 85.6mm;
+    height: 53.98mm;
+    break-inside: avoid;
+    break-after: page;
+    box-shadow: none;
+    border: none;
+    border-radius: 0;
+  }
+
+  .cr80-print-card:last-of-type {
+    break-after: auto;
+  }
+}

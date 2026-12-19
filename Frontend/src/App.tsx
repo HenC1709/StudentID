@@ -3,6 +3,7 @@ import { AuthProvider } from './context/AuthProvider'
 import { useAuth } from './context/authContext'
 import { LoginPage } from './features/auth/LoginPage'
 import { CredentialsListPage } from './features/credentials/CredentialsListPage'
+import { IdCardStudioPage } from './features/credentials/IdCardStudioPage'
 import { InstitutionSettingsPage } from './features/settings/InstitutionSettingsPage'
 import { AcademicProgramsPage } from './features/students/AcademicProgramsPage'
 import { StudentDetailPage } from './features/students/StudentDetailPage'
@@ -41,6 +42,7 @@ export function AppRoutes() {
             <Route path="/students/:id" element={<StudentDetailPage />} />
             <Route path="/students/:id/edit" element={<StudentFormPage />} />
             <Route path="/credentials" element={<CredentialsListPage />} />
+            <Route path="/credentials/:id/card" element={<IdCardStudioPage />} />
             <Route
               path="/audit"
               element={
