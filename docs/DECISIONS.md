@@ -27,7 +27,7 @@ Si surge un conflicto entre un documento y una decisión aquí registrada, deten
 
 ## D-005 — Desactivación lógica de `Student`
 - Añadir campos `IsActive` (`bool`) y `DeactivatedAt` (`DateTime?`, UTC) a la entidad `Student`.
-- Al desactivar un estudiante, **no** se modifica su credencial; durante la verificación se comprueba `Student.IsActive` y, si está inactivo, la verificación devuelve resultado **no válido**.
+- Al desactivar un estudiante, **no** se modifica su credencial; durante la verificación se comprueba `Student.IsActive` y, si está inactivo, la verificación devuelve `outcome = "student_inactive"` (no válida).
 - No se permite emitir credenciales a estudiantes inactivos.
 
 ## D-006 — Credencial actual, renovación y estado `Superseded`
@@ -53,7 +53,7 @@ Si surge un conflicto entre un documento y una decisión aquí registrada, deten
 - **Verifier:** verifica credenciales (QR y manual) según `D-001`.
 
 ## D-010 — Contrato de verificación y hash de tokens inexistentes
-- `GET /api/verify/{verificationToken}` devuelve HTTP `200` con campo `outcome` para `valid`, `expired`, `suspended`, `revoked` y `not_found`.
+- `GET /api/verify/{verificationToken}` devuelve HTTP `200` con campo `outcome` para `valid`, `expired`, `suspended`, `revoked`, `student_inactive` y `not_found`.
 - Devuelve HTTP `400` si el token está malformado.
 - La verificación manual por número de credencial se expone en un **endpoint separado**, reutilizando el mismo servicio de verificación, auditoría y rate limiting.
 - `ShortHash` para tokens inexistentes en auditoría: **SHA-256 truncado a 16 caracteres hexadecimales**.
@@ -81,3 +81,10 @@ Si surge un conflicto entre un documento y una decisión aquí registrada, deten
 
 ## D-016 — Exportación PDF de credenciales
 - Página con dimensiones exactas **CR80** (`85.60 mm × 53.98 mm`), **una página por cara** (frente y reverso).
+
+## D-017 — Token visual auxiliar (`--color-border`)
+- Además de los 9 colores base de `MASTER_PROMPT.md` §6 (`#F5F6F7`, `#FFFFFF`, `#252A31`, `#557C9E`, `#20252B`, `#78818C`, `#27845B`, `#C28A32`, `#C34D4D`), se define `--color-border: #E1E4E8` para divisores y contornos neutros sobre superficies blancas (`#FFFFFF`) sin introducir sombras pesadas ni alterar la paleta base.
+
+## D-018 — Modelo de usuario Identity y pruebas Frontend (Sprint 2)
+- `ApplicationUser` extiende `IdentityUser` con `FullName` (`string`, obligatorio) e `IsActive` (`bool`, por defecto `true`) y `CreatedAt` (UTC) desde la migración del Sprint 2, permitiendo desactivar cuentas administrativas en Sprint 7 sin borrar registros de auditoría (`AuditLog.ActorUserId` usa FK opcional con `DeleteBehavior.Restrict`).
+- `Vitest` y `React Testing Library` se incorporan a partir del Sprint 2 para probar formularios de autenticación, redirecciones de rutas protegidas y navegación por rol.

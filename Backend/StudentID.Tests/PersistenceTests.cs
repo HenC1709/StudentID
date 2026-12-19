@@ -2,6 +2,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using StudentID.Core.Entities;
 using StudentID.Core.Enums;
+using StudentID.Infrastructure.Identity;
 using StudentID.Infrastructure.Persistence;
 
 namespace StudentID.Tests;
@@ -216,11 +217,15 @@ public sealed class PersistenceTests : IDisposable
     }
 
     [Fact]
-    public async Task AuditLog_AllowsNullAndUnconstrainedActorUserId()
+    public async Task AuditLog_AllowsNullAndValidActorUserId_EnforcesForeignKeyRestrict()
     {
         await using var db = new StudentDbContext(_options);
 
-        var anonLog = new AuditLog
+        var actor = CreateUser("audit-actor@northbridge.edu");
+        db.Users.Add(actor);
+        await db.SaveChangesAsync();
+
+        var systemLog = new AuditLog
         {
             Id = Guid.NewGuid(),
             ActorUserId = null,
@@ -232,7 +237,7 @@ public sealed class PersistenceTests : IDisposable
         var userLog = new AuditLog
         {
             Id = Guid.NewGuid(),
-            ActorUserId = "future-identity-user-id",
+            ActorUserId = actor.Id,
             Action = "StudentCreated",
             EntityType = "Student",
             EntityId = Guid.NewGuid(),
@@ -240,15 +245,33 @@ public sealed class PersistenceTests : IDisposable
             NewValues = "{\"studentCode\":\"STU-2026-0099\"}"
         };
 
-        db.AuditLogs.AddRange(anonLog, userLog);
+        db.AuditLogs.AddRange(systemLog, userLog);
         await db.SaveChangesAsync();
 
         Assert.Equal(2, await db.AuditLogs.CountAsync());
+
+        // Non-existent ActorUserId is rejected by FK
+        db.AuditLogs.Add(new AuditLog
+        {
+            Id = Guid.NewGuid(),
+            ActorUserId = "missing-user-id",
+            Action = "StudentCreated",
+            EntityType = "Student",
+            Timestamp = DateTime.UtcNow
+        });
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        db.ChangeTracker.Clear();
+
+        // Deleting a user who has AuditLogs is rejected (ON DELETE RESTRICT)
+        var loadedActor = await db.Users.SingleAsync(u => u.Id == actor.Id);
+        db.Users.Remove(loadedActor);
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
 
     [Fact]
     public async Task Data_PersistsAcrossDbContextRestart_WithUtcTimestamps()
     {
+        var actor = CreateUser("seed-actor@northbridge.edu");
         var program = CreateProgram("ART-101");
         var student = CreateStudent(program.Id, "STU-2026-0050", "DOC-6001", "art@northbridge.edu");
         student.IsActive = false;
@@ -257,7 +280,7 @@ public sealed class PersistenceTests : IDisposable
         var audit = new AuditLog
         {
             Id = Guid.NewGuid(),
-            ActorUserId = "seed-actor",
+            ActorUserId = actor.Id,
             Action = "StudentDeactivated",
             EntityType = "Student",
             EntityId = student.Id,
@@ -268,6 +291,7 @@ public sealed class PersistenceTests : IDisposable
 
         await using (var writeDb = new StudentDbContext(_options))
         {
+            writeDb.Users.Add(actor);
             writeDb.AcademicPrograms.Add(program);
             writeDb.Students.Add(student);
             writeDb.Credentials.Add(credential);
@@ -296,6 +320,19 @@ public sealed class PersistenceTests : IDisposable
         Assert.Equal("StudentDeactivated", loadedAudit.Action);
         Assert.Equal(DateTimeKind.Utc, loadedAudit.Timestamp.Kind);
     }
+
+    private static ApplicationUser CreateUser(string email) =>
+        new()
+        {
+            Id = Guid.NewGuid().ToString(),
+            UserName = email,
+            NormalizedUserName = email.ToUpperInvariant(),
+            Email = email,
+            NormalizedEmail = email.ToUpperInvariant(),
+            FullName = "Test Actor",
+            IsActive = true,
+            CreatedAt = new DateTime(2026, 1, 10, 12, 0, 0, DateTimeKind.Utc)
+        };
 
     private static AcademicProgram CreateProgram(string code)
     {

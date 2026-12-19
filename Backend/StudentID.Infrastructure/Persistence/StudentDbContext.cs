@@ -1,10 +1,13 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using StudentID.Core.Entities;
+using StudentID.Infrastructure.Identity;
 
 namespace StudentID.Infrastructure.Persistence;
 
-public sealed class StudentDbContext(DbContextOptions<StudentDbContext> options) : DbContext(options)
+public sealed class StudentDbContext(DbContextOptions<StudentDbContext> options)
+    : IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<AcademicProgram> AcademicPrograms => Set<AcademicProgram>();
     public DbSet<InstitutionSettings> InstitutionSettings => Set<InstitutionSettings>();
@@ -16,12 +19,21 @@ public sealed class StudentDbContext(DbContextOptions<StudentDbContext> options)
     {
         base.OnModelCreating(modelBuilder);
 
+        ConfigureApplicationUser(modelBuilder);
         ConfigureAcademicProgram(modelBuilder);
         ConfigureInstitutionSettings(modelBuilder);
         ConfigureStudent(modelBuilder);
         ConfigureCredential(modelBuilder);
         ConfigureAuditLog(modelBuilder);
         ApplyUtcDateTimeConverters(modelBuilder);
+    }
+
+    private static void ConfigureApplicationUser(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<ApplicationUser>();
+        entity.Property(u => u.FullName).HasMaxLength(150).IsRequired();
+        entity.Property(u => u.IsActive).HasDefaultValue(true);
+        entity.HasIndex(u => u.IsActive);
     }
 
     private static void ConfigureAcademicProgram(ModelBuilder modelBuilder)
@@ -137,6 +149,11 @@ public sealed class StudentDbContext(DbContextOptions<StudentDbContext> options)
         entity.HasIndex(a => new { a.EntityType, a.EntityId });
         entity.HasIndex(a => a.ActorUserId);
         entity.HasIndex(a => a.Action);
+
+        entity.HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(a => a.ActorUserId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 
     private static void ApplyUtcDateTimeConverters(ModelBuilder modelBuilder)

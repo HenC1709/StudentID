@@ -1,89 +1,114 @@
-import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes } from 'react-router'
+import { AuthProvider } from './context/AuthProvider'
+import { useAuth } from './context/authContext'
+import { LoginPage } from './features/auth/LoginPage'
+import { InstitutionSettingsPage } from './features/settings/InstitutionSettingsPage'
+import { HomePage } from './features/workspace/HomePage'
+import { ModulePendingPage } from './features/workspace/ModulePendingPage'
+import { AppLayout } from './layouts/AppLayout'
+import { getDefaultRouteForRole } from './routes/navigation'
+import { ProtectedRoute } from './routes/ProtectedRoute'
 
-type HealthState =
-  | { kind: 'loading' }
-  | { kind: 'ok'; status: string }
-  | { kind: 'error'; message: string }
-
-interface HealthResponse {
-  status: string
+function FallbackRedirect() {
+  const { status, user } = useAuth()
+  if (status === 'loading') {
+    return null
+  }
+  if (!user) {
+    return <Navigate to="/login" replace />
+  }
+  return <Navigate to={getDefaultRouteForRole(user.role)} replace />
 }
 
-function StatusRow({ label, value, tone }: { label: string; value: string; tone?: 'success' | 'danger' | 'muted' }) {
-  const toneClass =
-    tone === 'success'
-      ? 'text-success'
-      : tone === 'danger'
-        ? 'text-danger'
-        : 'text-ink'
-
+export function AppRoutes() {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-3 text-sm first:border-t-0">
-      <dt className="text-muted">{label}</dt>
-      <dd className={`font-medium ${toneClass}`}>{value}</dd>
-    </div>
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout />}>
+          <Route element={<ProtectedRoute allowedRoles={['Admin', 'Registrar']} />}>
+            <Route path="/" element={<HomePage />} />
+            <Route
+              path="/students"
+              element={
+                <ModulePendingPage
+                  title="Gestión de estudiantes"
+                  sprint="Sprint 3"
+                  description="El registro, búsqueda, filtros y carga de fotografías de estudiantes se implementará en el Sprint 3."
+                />
+              }
+            />
+            <Route
+              path="/credentials"
+              element={
+                <ModulePendingPage
+                  title="Gestión de credenciales"
+                  sprint="Sprint 4"
+                  description="La emisión, renovación, suspensión y revocación de credenciales se implementará en el Sprint 4."
+                />
+              }
+            />
+            <Route
+              path="/audit"
+              element={
+                <ModulePendingPage
+                  title="Historial de auditoría"
+                  sprint="Sprint 7"
+                  description="La consulta filtrada de registros de auditoría se implementará en el Sprint 7."
+                />
+              }
+            />
+          </Route>
+
+          <Route element={<ProtectedRoute allowedRoles={['Admin', 'Verifier']} />}>
+            <Route
+              path="/verify"
+              element={
+                <ModulePendingPage
+                  title="Verificación de credenciales"
+                  sprint="Sprint 5"
+                  description="La verificación autenticada por QR y búsqueda manual se implementará en el Sprint 5."
+                />
+              }
+            />
+            <Route
+              path="/verify/:verificationToken"
+              element={
+                <ModulePendingPage
+                  title="Verificación de credencial"
+                  sprint="Sprint 5"
+                  description="Acceso verificado para personal autorizado (Verifier/Admin)."
+                />
+              }
+            />
+          </Route>
+
+          <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>
+            <Route
+              path="/users"
+              element={
+                <ModulePendingPage
+                  title="Gestión de usuarios"
+                  sprint="Sprint 7"
+                  description="La administración de cuentas y asignación de roles se implementará en el Sprint 7."
+                />
+              }
+            />
+            <Route path="/settings" element={<InstitutionSettingsPage />} />
+          </Route>
+        </Route>
+      </Route>
+
+      <Route path="*" element={<FallbackRedirect />} />
+    </Routes>
   )
 }
 
 export default function App() {
-  const [health, setHealth] = useState<HealthState>({ kind: 'loading' })
-
-  useEffect(() => {
-    const controller = new AbortController()
-
-    fetch('/api/health', { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`)
-        }
-        const data = (await response.json()) as HealthResponse
-        setHealth({ kind: 'ok', status: data.status })
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) {
-          return
-        }
-        const message = error instanceof Error ? error.message : 'No disponible'
-        setHealth({ kind: 'error', message })
-      })
-
-    return () => controller.abort()
-  }, [])
-
-  const apiValue =
-    health.kind === 'loading'
-      ? 'Comprobando…'
-      : health.kind === 'ok'
-        ? `Disponible (${health.status})`
-        : `Sin conexión (${health.message})`
-
-  const apiTone =
-    health.kind === 'ok' ? 'success' : health.kind === 'error' ? 'danger' : 'muted'
-
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col justify-center px-4 py-12 sm:px-6">
-      <header className="mb-8">
-        <p className="text-xs font-medium tracking-wider text-accent uppercase">
-          Northbridge Institute
-        </p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-primary sm:text-3xl">
-          StudentID
-        </h1>
-        <p className="mt-2 text-sm text-muted">
-          Sistema de gestión y verificación de credenciales estudiantiles. Base técnica del Sprint 0.
-        </p>
-      </header>
-
-      <section
-        aria-label="Estado del sistema"
-        className="rounded-md border border-border bg-surface px-5 py-2"
-      >
-        <dl>
-          <StatusRow label="Frontend" value="Activo" tone="success" />
-          <StatusRow label="API (/api/health)" value={apiValue} tone={apiTone} />
-          <StatusRow label="Fase actual" value="Sprint 0 — Foundation" />
-        </dl>
-      </section>
-    </main>
+    <AuthProvider>
+      <AppRoutes />
+    </AuthProvider>
   )
 }

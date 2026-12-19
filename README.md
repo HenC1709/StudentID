@@ -1,7 +1,7 @@
 # StudentID — Northbridge Institute
 
 Sistema de gestión y verificación de credenciales estudiantiles.  
-Estado actual: **Sprint 1 — Backend Foundation** (entidades de dominio, SQLite + EF Core, migración inicial y pruebas de persistencia; sin autenticación ni endpoints CRUD todavía).
+Estado actual: **Sprint 2 — Authentication and Authorization** (ASP.NET Core Identity, roles `Admin`/`Registrar`/`Verifier`, cookies `HttpOnly` + `SameSite=Lax` + CSRF, rate limiting de login, bootstrap de `Admin` con `dotnet user-secrets`, login y navegación por rol en frontend + pruebas con Vitest).
 
 Las decisiones de especificación están registradas en [docs/DECISIONS.md](docs/DECISIONS.md) y las reglas de trabajo en [AGENTS.md](AGENTS.md).
 
@@ -19,13 +19,14 @@ Versiones verificadas en el entorno de desarrollo:
 StudentID/
 ├── AGENTS.md
 ├── README.md
+├── dotnet-tools.json               # Herramienta local dotnet-ef (10.0.16)
 ├── Backend/
 │   ├── StudentID.slnx
-│   ├── StudentID.Api/              # ASP.NET Core Web API (GET /api/health)
-│   ├── StudentID.Core/             # Biblioteca reservada para entidades/contratos (Sprint 1+)
-│   ├── StudentID.Infrastructure/   # Biblioteca reservada para persistencia/servicios (Sprint 1+)
+│   ├── StudentID.Api/              # ASP.NET Core Web API (Controllers, Middleware, Program.cs)
+│   ├── StudentID.Core/             # Entidades, enums, constantes, DTOs e interfaces
+│   ├── StudentID.Infrastructure/   # EF Core + SQLite, Identity, servicios y migraciones
 │   └── StudentID.Tests/            # Pruebas xUnit e integración ASP.NET Core
-├── Frontend/                       # React + TypeScript + Vite + Tailwind CSS v4 + React Router v7 + ESLint
+├── Frontend/                       # React + TypeScript + Vite + Tailwind CSS v4 + React Router v7 + ESLint + Vitest
 └── docs/
     ├── MASTER_PROMPT.md
     ├── DECISIONS.md
@@ -38,6 +39,7 @@ StudentID/
 
 ### Backend (`net10.0`)
 - `Microsoft.EntityFrameworkCore.Sqlite` `10.0.16` (`StudentID.Infrastructure`)
+- `Microsoft.AspNetCore.Identity.EntityFrameworkCore` `10.0.16` (`StudentID.Infrastructure`)
 - `Microsoft.EntityFrameworkCore.Design` `10.0.16` (`StudentID.Api`, `PrivateAssets="all"`)
 - `Microsoft.AspNetCore.Mvc.Testing` `10.0.16` (`StudentID.Tests`)
 - `Microsoft.NET.Test.Sdk` `17.14.1` (`StudentID.Tests` — revisión programada para Sprint 8)
@@ -54,6 +56,7 @@ StudentID/
 - `typescript` `6.0.3` (la plantilla de `create-vite v9.4.1` incluía `~7.0.2`, pero `typescript-eslint@8.76.0` requiere `<6.1.0`)
 - `@types/node` `26.6.12`, `@types/react` `19.3.4`, `@types/react-dom` `19.3.0`
 - `eslint` `10.17.0`, `@eslint/js` `10.0.1`, `typescript-eslint` `8.76.0`, `eslint-plugin-react-hooks` `7.1.1`, `eslint-plugin-react-refresh` `0.5.8`, `globals` `17.15.0`
+- `vitest` `5.1.2`, `@testing-library/react` `16.3.3`, `@testing-library/dom` `10.4.2`, `@testing-library/jest-dom` `8.0.0`, `@testing-library/user-event` `14.6.15`, `jsdom` `31.3.0`
 
 ## Instalación
 
@@ -83,6 +86,18 @@ dotnet tool run dotnet-ef migrations add NombreMigracion --project Backend/Stude
 ```
 
 La migración inicial siembra únicamente la fila única de `InstitutionSettings` (`Id = 1`, `Northbridge Institute`, vigencia por defecto `12` meses).
+
+## Bootstrap del administrador inicial (solo Development)
+
+Según `D-011`, nunca se hardcodean credenciales en el código fuente. Antes de arrancar en `Development` por primera vez (tras ejecutar `database update`), configura el administrador inicial con `dotnet user-secrets`:
+
+```powershell
+dotnet user-secrets set "BootstrapAdmin:Email" "admin@northbridge.edu" --project Backend/StudentID.Api/StudentID.Api.csproj
+dotnet user-secrets set "BootstrapAdmin:Password" "TuClaveSegura#2026" --project Backend/StudentID.Api/StudentID.Api.csproj
+dotnet user-secrets set "BootstrapAdmin:FullName" "System Administrator" --project Backend/StudentID.Api/StudentID.Api.csproj
+```
+
+Requisitos de contraseña de Identity: mínimo 8 caracteres, mayúscula, minúscula, dígito y carácter no alfanumérico. Al arrancar en `Development`, si todas las migraciones están aplicadas y no existe ningún usuario con rol `Admin`, el seeder crea los 3 roles (`Admin`, `Registrar`, `Verifier`) y la cuenta inicial de forma idempotente (registrando auditoría sin guardar contraseñas). Este bootstrap nunca se ejecuta fuera de `Development`.
 
 ## Arranque en desarrollo
 
@@ -116,14 +131,9 @@ dotnet test Backend/StudentID.slnx
 # Frontend
 npm --prefix Frontend run lint
 npm --prefix Frontend run typecheck
+npm --prefix Frontend test
 npm --prefix Frontend run build
 ```
-
-> Nota: `Vitest` no forma parte del Sprint 0 (`D-002`).
-
-## Bootstrap del administrador inicial
-
-Pendiente del **Sprint 2**. Se realizará exclusivamente en `Development` mediante `dotnet user-secrets` (`D-011`).
 
 ## Build y arranque en producción
 
