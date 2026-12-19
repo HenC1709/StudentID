@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router'
 import { AuthProvider } from './context/AuthProvider'
 import { useAuth } from './context/authContext'
 import { LoginPage } from './features/auth/LoginPage'
+import { CredentialsListPage } from './features/credentials/CredentialsListPage'
 import { InstitutionSettingsPage } from './features/settings/InstitutionSettingsPage'
 import { AcademicProgramsPage } from './features/students/AcademicProgramsPage'
 import { StudentDetailPage } from './features/students/StudentDetailPage'
@@ -37,16 +38,7 @@ export function AppRoutes() {
             <Route path="/students/new" element={<StudentFormPage />} />
             <Route path="/students/:id" element={<StudentDetailPage />} />
             <Route path="/students/:id/edit" element={<StudentFormPage />} />
-            <Route
-              path="/credentials"
-              element={
-                <ModulePendingPage
-                  title="Gestión de credenciales"
-                  sprint="Sprint 4"
-                  description="La emisión, renovación, suspensión y revocación de credenciales se implementará en el Sprint 4."
-                />
-              }
-            />
+            <Route path="/credentials" element={<CredentialsListPage />} />
             <Route
               path="/audit"
               element={

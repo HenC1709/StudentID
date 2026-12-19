@@ -1,4 +1,5 @@
 import type { CurrentUser, InstitutionSettings } from '../types/auth'
+import type { CredentialListQuery, CredentialRecord } from '../types/credentials'
 import type {
   AcademicProgram,
   PagedResponse,
@@ -211,4 +212,55 @@ export async function uploadStudentPhoto(id: string, file: File): Promise<Studen
   }
 
   return (await response.json()) as StudentDetail
+}
+
+export function listCredentials(
+  query: CredentialListQuery,
+  signal?: AbortSignal,
+): Promise<PagedResponse<CredentialRecord>> {
+  const params = new URLSearchParams()
+  if (query.search?.trim()) params.set('search', query.search.trim())
+  if (query.effectiveStatus) params.set('effectiveStatus', query.effectiveStatus)
+  if (query.currentOnly) params.set('currentOnly', 'true')
+  if (query.page && query.page > 1) params.set('page', String(query.page))
+  if (query.pageSize) params.set('pageSize', String(query.pageSize))
+
+  const qs = params.toString()
+  return requestJson<PagedResponse<CredentialRecord>>(`/api/credentials${qs ? `?${qs}` : ''}`, { signal })
+}
+
+export function listStudentCredentials(
+  studentId: string,
+  signal?: AbortSignal,
+): Promise<CredentialRecord[]> {
+  return requestJson<CredentialRecord[]>(`/api/students/${studentId}/credentials`, { signal })
+}
+
+export function issueCredential(payload: {
+  studentId: string
+  expiresAt?: string | null
+}): Promise<CredentialRecord> {
+  return requestJson<CredentialRecord>('/api/credentials', { method: 'POST', body: payload })
+}
+
+export function renewCredential(
+  id: string,
+  payload?: { expiresAt?: string | null },
+): Promise<CredentialRecord> {
+  return requestJson<CredentialRecord>(`/api/credentials/${id}/renew`, {
+    method: 'POST',
+    body: payload ?? {},
+  })
+}
+
+export function suspendCredential(id: string): Promise<CredentialRecord> {
+  return requestJson<CredentialRecord>(`/api/credentials/${id}/suspend`, { method: 'POST' })
+}
+
+export function reactivateCredential(id: string): Promise<CredentialRecord> {
+  return requestJson<CredentialRecord>(`/api/credentials/${id}/reactivate`, { method: 'POST' })
+}
+
+export function revokeCredential(id: string): Promise<CredentialRecord> {
+  return requestJson<CredentialRecord>(`/api/credentials/${id}/revoke`, { method: 'POST' })
 }

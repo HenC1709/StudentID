@@ -1,7 +1,7 @@
 # StudentID — Northbridge Institute
 
 Sistema de gestión y verificación de credenciales estudiantiles.  
-Estado actual: **Sprint 3 — Student Management** (CRUD de estudiantes, gestión de programas académicos, generación `STU-YYYY-NNNN`, desactivación lógica, carga segura de fotografías fuera de `wwwroot`, búsqueda, filtros, paginación y auditoría).
+Estado actual: **Sprint 4 — Credential Management** (emisión `CRD-YYYY-NNNN` con tokens criptográficos, renovación atómica en transacción con `Superseded` + `ReplacedByCredentialId`, suspensión, reactivación/revocación por rol `D-009`, historial preservado y auditoría).
 
 Las decisiones de especificación están registradas en [docs/DECISIONS.md](docs/DECISIONS.md) y las reglas de trabajo en [AGENTS.md](AGENTS.md).
 
