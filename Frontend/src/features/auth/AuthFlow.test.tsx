@@ -102,6 +102,25 @@ describe('Authentication and role-based routing', () => {
         expect(headers['X-CSRF-TOKEN']).toBe('csrf-token-1')
         return jsonResponse(verifierUser, 200)
       }
+      if (url === '/api/verify/opaque-token-xyz') {
+        return jsonResponse({
+          outcome: 'valid',
+          isValid: true,
+          checkedAt: '2026-12-19T22:00:00Z',
+          credential: {
+            firstName: 'Ada',
+            lastName: 'Lovelace',
+            studentCode: 'STU-2026-0001',
+            institutionName: 'Northbridge Institute',
+            programName: 'Computer Science',
+            credentialNumber: 'CRD-2026-0001',
+            status: 'Active',
+            expiresAt: '2027-01-01T00:00:00Z',
+            hasPhoto: false,
+            photoUrl: null,
+          },
+        })
+      }
       throw new Error(`Unexpected fetch: ${url}`)
     })
 
@@ -110,15 +129,15 @@ describe('Authentication and role-based routing', () => {
 
     // Unauthenticated visitor sees only sign-in screen, never verification UI
     expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument()
-    expect(screen.queryByText(/Ruta de verificación autenticada/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Credencial válida/i)).not.toBeInTheDocument()
 
     await user.type(screen.getByLabelText('Correo institucional'), 'verifier@northbridge.edu')
     await user.type(screen.getByLabelText('Contraseña'), 'ValidPass#2026')
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
 
-    // Returned to /verify/opaque-token-xyz after login
-    expect(await screen.findByRole('heading', { name: 'Verificación de credencial' })).toBeInTheDocument()
-    expect(screen.getByText(/Ruta de verificación autenticada activa/i)).toBeInTheDocument()
+    // Returned to /verify/opaque-token-xyz after login and shows verification result
+    expect(await screen.findByText('Credencial válida')).toBeInTheDocument()
+    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
   })
 
   it('restricts navigation and direct URL access by role for Registrar', async () => {

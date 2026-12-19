@@ -12,4 +12,5 @@ public interface ICredentialService
     Task<ServiceResult<CredentialDto>> SuspendAsync(Guid id, string actorUserId, CancellationToken cancellationToken = default);
     Task<ServiceResult<CredentialDto>> ReactivateAsync(Guid id, string actorUserId, CancellationToken cancellationToken = default);
     Task<ServiceResult<CredentialDto>> RevokeAsync(Guid id, string actorUserId, CancellationToken cancellationToken = default);
+    Task<string?> GetVerificationTokenAsync(Guid id, CancellationToken cancellationToken = default);
 }

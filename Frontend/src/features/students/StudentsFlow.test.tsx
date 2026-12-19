@@ -152,8 +152,8 @@ describe('Student Management flows (Sprint 3)', () => {
     const user = userEvent.setup()
     renderAt('/students/new')
 
-    await screen.findByRole('heading', { name: 'Registrar estudiante' })
-    await user.click(screen.getByRole('button', { name: 'Registrar estudiante' }))
+    const submitButton = await screen.findByRole('button', { name: 'Registrar estudiante' })
+    await user.click(submitButton)
 
     expect(screen.getByText('El nombre es obligatorio.')).toBeInTheDocument()
     expect(screen.getByText('El apellido es obligatorio.')).toBeInTheDocument()

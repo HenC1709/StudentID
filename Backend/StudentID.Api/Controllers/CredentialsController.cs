@@ -11,7 +11,9 @@ namespace StudentID.Api.Controllers;
 [ApiController]
 [Route("api/credentials")]
 [Authorize(Policy = Policies.StudentManagement)]
-public sealed class CredentialsController(ICredentialService credentialService) : ControllerBase
+public sealed class CredentialsController(
+    ICredentialService credentialService,
+    IQrCodeService qrCodeService) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<PagedResponse<CredentialDto>>> List(
@@ -45,6 +47,31 @@ public sealed class CredentialsController(ICredentialService credentialService) 
         return list is null
             ? NotFound(new ApiErrorResponse("Student not found."))
             : Ok(list);
+    }
+
+    [HttpGet("{id:guid}/qr")]
+    public async Task<IActionResult> GetQrCode(
+        Guid id,
+        [FromQuery] string format = "png",
+        CancellationToken cancellationToken = default)
+    {
+        var token = await credentialService.GetVerificationTokenAsync(id, cancellationToken);
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return NotFound(new ApiErrorResponse("Credential not found."));
+        }
+
+        Response.Headers.CacheControl = "private, no-store";
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+
+        if (string.Equals(format, "svg", StringComparison.OrdinalIgnoreCase))
+        {
+            var svg = qrCodeService.GenerateSvg(token);
+            return Content(svg, "image/svg+xml");
+        }
+
+        var png = qrCodeService.GeneratePng(token);
+        return File(png, "image/png");
     }
 
     [HttpPost]

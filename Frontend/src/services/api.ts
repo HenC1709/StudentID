@@ -8,6 +8,7 @@ import type {
   StudentListItem,
   StudentListQuery,
 } from '../types/students'
+import type { VerificationResponse } from '../types/verification'
 
 export class ApiError extends Error {
   readonly status: number
@@ -263,4 +264,24 @@ export function reactivateCredential(id: string): Promise<CredentialRecord> {
 
 export function revokeCredential(id: string): Promise<CredentialRecord> {
   return requestJson<CredentialRecord>(`/api/credentials/${id}/revoke`, { method: 'POST' })
+}
+
+export function verifyCredentialByToken(
+  verificationToken: string,
+  signal?: AbortSignal,
+): Promise<VerificationResponse> {
+  return requestJson<VerificationResponse>(
+    `/api/verify/${encodeURIComponent(verificationToken.trim())}`,
+    { signal },
+  )
+}
+
+export function verifyCredentialByNumber(
+  credentialNumber: string,
+  signal?: AbortSignal,
+): Promise<VerificationResponse> {
+  return requestJson<VerificationResponse>(
+    `/api/verify/by-number/${encodeURIComponent(credentialNumber.trim())}`,
+    { signal },
+  )
 }
