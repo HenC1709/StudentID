@@ -1,4 +1,12 @@
 import type { CurrentUser, InstitutionSettings } from '../types/auth'
+import type {
+  AcademicProgram,
+  PagedResponse,
+  StudentDetail,
+  StudentFormPayload,
+  StudentListItem,
+  StudentListQuery,
+} from '../types/students'
 
 export class ApiError extends Error {
   readonly status: number
@@ -130,4 +138,77 @@ export async function logoutRequest(): Promise<void> {
 
 export function fetchInstitutionSettings(signal?: AbortSignal): Promise<InstitutionSettings> {
   return requestJson<InstitutionSettings>('/api/institution-settings', { signal })
+}
+
+export function listPrograms(activeOnly = false, signal?: AbortSignal): Promise<AcademicProgram[]> {
+  const qs = activeOnly ? '?activeOnly=true' : ''
+  return requestJson<AcademicProgram[]>(`/api/programs${qs}`, { signal })
+}
+
+export function createProgram(payload: { code: string; name: string }): Promise<AcademicProgram> {
+  return requestJson<AcademicProgram>('/api/programs', { method: 'POST', body: payload })
+}
+
+export function updateProgram(
+  id: string,
+  payload: { code: string; name: string; isActive: boolean },
+): Promise<AcademicProgram> {
+  return requestJson<AcademicProgram>(`/api/programs/${id}`, { method: 'PUT', body: payload })
+}
+
+export function listStudents(
+  query: StudentListQuery,
+  signal?: AbortSignal,
+): Promise<PagedResponse<StudentListItem>> {
+  const params = new URLSearchParams()
+  if (query.search?.trim()) params.set('search', query.search.trim())
+  if (query.programId) params.set('programId', query.programId)
+  if (query.credentialStatus) params.set('credentialStatus', query.credentialStatus)
+  if (query.isActive === 'true' || query.isActive === 'false') params.set('isActive', query.isActive)
+  if (query.page && query.page > 1) params.set('page', String(query.page))
+  if (query.pageSize) params.set('pageSize', String(query.pageSize))
+
+  const qs = params.toString()
+  return requestJson<PagedResponse<StudentListItem>>(`/api/students${qs ? `?${qs}` : ''}`, { signal })
+}
+
+export function getStudent(id: string, signal?: AbortSignal): Promise<StudentDetail> {
+  return requestJson<StudentDetail>(`/api/students/${id}`, { signal })
+}
+
+export function createStudent(payload: StudentFormPayload): Promise<StudentDetail> {
+  return requestJson<StudentDetail>('/api/students', { method: 'POST', body: payload })
+}
+
+export function updateStudent(id: string, payload: StudentFormPayload): Promise<StudentDetail> {
+  return requestJson<StudentDetail>(`/api/students/${id}`, { method: 'PUT', body: payload })
+}
+
+export function deactivateStudent(id: string): Promise<StudentDetail> {
+  return requestJson<StudentDetail>(`/api/students/${id}/deactivate`, { method: 'POST' })
+}
+
+export async function uploadStudentPhoto(id: string, file: File): Promise<StudentDetail> {
+  const csrfToken = await ensureCsrfToken()
+  const formData = new FormData()
+  formData.append('file', file)
+
+  const response = await fetch(`/api/students/${id}/photo`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+      'X-CSRF-TOKEN': csrfToken,
+    },
+    body: formData,
+  })
+
+  if (!response.ok) {
+    if (response.status === 400) {
+      resetCsrfToken()
+    }
+    throw new ApiError(response.status, await parseErrorMessage(response))
+  }
+
+  return (await response.json()) as StudentDetail
 }

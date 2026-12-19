@@ -3,6 +3,10 @@ import { AuthProvider } from './context/AuthProvider'
 import { useAuth } from './context/authContext'
 import { LoginPage } from './features/auth/LoginPage'
 import { InstitutionSettingsPage } from './features/settings/InstitutionSettingsPage'
+import { AcademicProgramsPage } from './features/students/AcademicProgramsPage'
+import { StudentDetailPage } from './features/students/StudentDetailPage'
+import { StudentFormPage } from './features/students/StudentFormPage'
+import { StudentsListPage } from './features/students/StudentsListPage'
 import { HomePage } from './features/workspace/HomePage'
 import { ModulePendingPage } from './features/workspace/ModulePendingPage'
 import { AppLayout } from './layouts/AppLayout'
@@ -29,16 +33,10 @@ export function AppRoutes() {
         <Route element={<AppLayout />}>
           <Route element={<ProtectedRoute allowedRoles={['Admin', 'Registrar']} />}>
             <Route path="/" element={<HomePage />} />
-            <Route
-              path="/students"
-              element={
-                <ModulePendingPage
-                  title="Gestión de estudiantes"
-                  sprint="Sprint 3"
-                  description="El registro, búsqueda, filtros y carga de fotografías de estudiantes se implementará en el Sprint 3."
-                />
-              }
-            />
+            <Route path="/students" element={<StudentsListPage />} />
+            <Route path="/students/new" element={<StudentFormPage />} />
+            <Route path="/students/:id" element={<StudentDetailPage />} />
+            <Route path="/students/:id/edit" element={<StudentFormPage />} />
             <Route
               path="/credentials"
               element={
@@ -85,6 +83,7 @@ export function AppRoutes() {
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>
+            <Route path="/students/programs" element={<AcademicProgramsPage />} />
             <Route
               path="/users"
               element={

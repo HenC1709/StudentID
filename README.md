@@ -1,7 +1,7 @@
 # StudentID — Northbridge Institute
 
 Sistema de gestión y verificación de credenciales estudiantiles.  
-Estado actual: **Sprint 2 — Authentication and Authorization** (ASP.NET Core Identity, roles `Admin`/`Registrar`/`Verifier`, cookies `HttpOnly` + `SameSite=Lax` + CSRF, rate limiting de login, bootstrap de `Admin` con `dotnet user-secrets`, login y navegación por rol en frontend + pruebas con Vitest).
+Estado actual: **Sprint 3 — Student Management** (CRUD de estudiantes, gestión de programas académicos, generación `STU-YYYY-NNNN`, desactivación lógica, carga segura de fotografías fuera de `wwwroot`, búsqueda, filtros, paginación y auditoría).
 
 Las decisiones de especificación están registradas en [docs/DECISIONS.md](docs/DECISIONS.md) y las reglas de trabajo en [AGENTS.md](AGENTS.md).
 
@@ -73,7 +73,7 @@ npm --prefix Frontend install
 
 ## Inicialización de base de datos y migraciones
 
-La base de datos SQLite se almacena en `Backend/StudentID.Api/App_Data/studentid.db` (configurada en `ConnectionStrings:DefaultConnection` en `Backend/StudentID.Api/appsettings.json` e ignorada por `.gitignore`).
+La base de datos SQLite se almacena en `Backend/StudentID.Api/App_Data/studentid.db` (configurada en `ConnectionStrings:DefaultConnection` en `Backend/StudentID.Api/appsettings.json`) y las fotografías cargadas en `Backend/StudentID.Api/App_Data/photos/` (`Storage:PhotosPath`, fuera de `wwwroot`); toda la carpeta `App_Data/` está ignorada por `.gitignore`.
 
 Según `D-013`, las migraciones **no** se aplican automáticamente al arrancar la API. Ejecútalas manualmente desde la raíz del repositorio:
 

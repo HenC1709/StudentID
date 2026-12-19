@@ -86,8 +86,11 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Policies.CredentialVerification, policy => policy.RequireRole(Roles.Admin, Roles.Verifier));
 
 builder.Services.AddSingleton<LoginRateLimiter>();
+builder.Services.AddSingleton<IPhotoStorageService, PhotoStorageService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IInstitutionSettingsService, InstitutionSettingsService>();
+builder.Services.AddScoped<IAcademicProgramService, AcademicProgramService>();
+builder.Services.AddScoped<IStudentService, StudentService>();
 builder.Services.AddControllers();
 
 var frontendBaseUrl = builder.Configuration["Frontend:BaseUrl"];
