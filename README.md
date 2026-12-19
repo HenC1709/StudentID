@@ -1,7 +1,7 @@
 # StudentID — Northbridge Institute
 
 Sistema de gestión y verificación de credenciales estudiantiles.  
-Estado actual: **Sprint 0 — Foundation** (estructura base del proyecto, endpoint de salud y configuración de herramientas; sin base de datos ni autenticación todavía).
+Estado actual: **Sprint 1 — Backend Foundation** (entidades de dominio, SQLite + EF Core, migración inicial y pruebas de persistencia; sin autenticación ni endpoints CRUD todavía).
 
 Las decisiones de especificación están registradas en [docs/DECISIONS.md](docs/DECISIONS.md) y las reglas de trabajo en [AGENTS.md](AGENTS.md).
 
@@ -37,11 +37,14 @@ StudentID/
 ## Versiones de paquetes verificadas
 
 ### Backend (`net10.0`)
-- `Microsoft.AspNetCore.Mvc.Testing` `10.0.16`
-- `Microsoft.NET.Test.Sdk` `17.14.1`
+- `Microsoft.EntityFrameworkCore.Sqlite` `10.0.16` (`StudentID.Infrastructure`)
+- `Microsoft.EntityFrameworkCore.Design` `10.0.16` (`StudentID.Api`, `PrivateAssets="all"`)
+- `Microsoft.AspNetCore.Mvc.Testing` `10.0.16` (`StudentID.Tests`)
+- `Microsoft.NET.Test.Sdk` `17.14.1` (`StudentID.Tests` — revisión programada para Sprint 8)
 - `xunit` `2.9.3`
 - `xunit.runner.visualstudio` `3.1.4`
 - `coverlet.collector` `6.0.4`
+- Herramienta local (`dotnet-tools.json`): `dotnet-ef` `10.0.16`
 
 ### Frontend (versiones exactas resueltas)
 - `react` `19.3.1` / `react-dom` `19.3.1`
@@ -55,6 +58,9 @@ StudentID/
 ## Instalación
 
 ```powershell
+# Herramientas locales .NET (dotnet-ef)
+dotnet tool restore
+
 # Backend
 dotnet restore Backend/StudentID.slnx
 
@@ -64,7 +70,19 @@ npm --prefix Frontend install
 
 ## Inicialización de base de datos y migraciones
 
-Pendiente del **Sprint 1** (SQLite + EF Core). Según `D-013`, las migraciones se aplicarán manualmente con `dotnet ef database update`.
+La base de datos SQLite se almacena en `Backend/StudentID.Api/App_Data/studentid.db` (configurada en `ConnectionStrings:DefaultConnection` en `Backend/StudentID.Api/appsettings.json` e ignorada por `.gitignore`).
+
+Según `D-013`, las migraciones **no** se aplican automáticamente al arrancar la API. Ejecútalas manualmente desde la raíz del repositorio:
+
+```powershell
+# Aplicar migraciones pendientes (crea App_Data/studentid.db si no existe)
+dotnet tool run dotnet-ef database update --project Backend/StudentID.Infrastructure --startup-project Backend/StudentID.Api
+
+# Crear una nueva migración en sprints futuros
+dotnet tool run dotnet-ef migrations add NombreMigracion --project Backend/StudentID.Infrastructure --startup-project Backend/StudentID.Api --output-dir Persistence/Migrations
+```
+
+La migración inicial siembra únicamente la fila única de `InstitutionSettings` (`Id = 1`, `Northbridge Institute`, vigencia por defecto `12` meses).
 
 ## Arranque en desarrollo
 

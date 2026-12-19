@@ -3,6 +3,12 @@
 **/obj/
 *.user
 *.suo
+.vs/
+*.ntvs*
+*.njsproj
+*.sw?
+
+# Base de datos local (SQLite)
 *.db
 *.db-shm
 *.db-wal
@@ -13,20 +19,32 @@ Backend/StudentID.Api/App_Data/
 
 # Node / Vite
 node_modules/
-Frontend/dist/
-Frontend/dist-ssr/
-Frontend/*.local
-npm-debug.log*
+dist/
+dist-ssr/
+*.local
 
-# Local secrets & environment
+# Secrets y entorno
 .env
 .env.*
 !.env.example
 secrets.json
 
 # Editor / OS
-.vs/
 .vscode/*
 !.vscode/extensions.json
+.idea/
 .DS_Store
 Thumbs.db
+
+# Agent skills locales
+.agents/
+skills-lock.json
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
