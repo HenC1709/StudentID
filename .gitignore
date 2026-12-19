@@ -1,0 +1,32 @@
+# .NET / Visual Studio
+**/bin/
+**/obj/
+*.user
+*.suo
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+Backend/StudentID.Api/App_Data/
+
+# Node / Vite
+node_modules/
+Frontend/dist/
+Frontend/dist-ssr/
+Frontend/*.local
+npm-debug.log*
+
+# Local secrets & environment
+.env
+.env.*
+!.env.example
+secrets.json
+
+# Editor / OS
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

@@ -1,0 +1,4 @@
+@StudentID.Api_HostAddress = http://localhost:5183
+
+GET {{StudentID.Api_HostAddress}}/api/health
+Accept: application/json
