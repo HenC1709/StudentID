@@ -8,6 +8,8 @@ import { AcademicProgramsPage } from './features/students/AcademicProgramsPage'
 import { StudentDetailPage } from './features/students/StudentDetailPage'
 import { StudentFormPage } from './features/students/StudentFormPage'
 import { StudentsListPage } from './features/students/StudentsListPage'
+import { ManualVerifyPage } from './features/verification/ManualVerifyPage'
+import { VerifyCredentialPage } from './features/verification/VerifyCredentialPage'
 import { HomePage } from './features/workspace/HomePage'
 import { ModulePendingPage } from './features/workspace/ModulePendingPage'
 import { AppLayout } from './layouts/AppLayout'
@@ -52,26 +54,8 @@ export function AppRoutes() {
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['Admin', 'Verifier']} />}>
-            <Route
-              path="/verify"
-              element={
-                <ModulePendingPage
-                  title="Verificación de credenciales"
-                  sprint="Sprint 5"
-                  description="La verificación autenticada por QR y búsqueda manual se implementará en el Sprint 5."
-                />
-              }
-            />
-            <Route
-              path="/verify/:verificationToken"
-              element={
-                <ModulePendingPage
-                  title="Verificación de credencial"
-                  sprint="Sprint 5"
-                  description="Acceso verificado para personal autorizado (Verifier/Admin)."
-                />
-              }
-            />
+            <Route path="/verify" element={<ManualVerifyPage />} />
+            <Route path="/verify/:verificationToken" element={<VerifyCredentialPage />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>

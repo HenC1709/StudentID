@@ -32,6 +32,7 @@ export function StudentDetailPage() {
 
   const [confirmDeactivate, setConfirmDeactivate] = useState(false)
   const [deactivating, setDeactivating] = useState(false)
+  const [qrVisibleId, setQrVisibleId] = useState<string | null>(null)
 
   const requestKey = id ? `${id}|${refreshTick}` : null
   const loading = Boolean(requestKey) && loadedKey !== requestKey
@@ -304,29 +305,53 @@ export function StudentDetailPage() {
             ) : (
               <ul className="divide-y divide-border">
                 {credentials.map((cred) => (
-                  <li key={cred.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-sm">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-primary">
-                          {cred.credentialNumber}
-                        </span>
-                        <CredentialStatusBadge status={cred.effectiveStatus} />
+                  <li key={cred.id} className="space-y-3 px-5 py-3.5 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs font-semibold text-primary">
+                            {cred.credentialNumber}
+                          </span>
+                          <CredentialStatusBadge status={cred.effectiveStatus} />
+                          {(cred.status === 'Active' || cred.status === 'Suspended') && (
+                            <button
+                              type="button"
+                              onClick={() => setQrVisibleId((prev) => (prev === cred.id ? null : cred.id))}
+                              className="text-xs font-medium text-accent hover:underline"
+                            >
+                              {qrVisibleId === cred.id ? 'Ocultar QR' : 'Ver QR'}
+                            </button>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs text-muted">
+                          Emitida: {cred.issuedAt.slice(0, 10)} · Vence: {cred.expiresAt.slice(0, 10)}
+                          {cred.replacedByCredentialNumber
+                            ? ` · Reemplazada por ${cred.replacedByCredentialNumber}`
+                            : ''}
+                        </p>
                       </div>
-                      <p className="mt-1 text-xs text-muted">
-                        Emitida: {cred.issuedAt.slice(0, 10)} · Vence: {cred.expiresAt.slice(0, 10)}
-                        {cred.replacedByCredentialNumber
-                          ? ` · Reemplazada por ${cred.replacedByCredentialNumber}`
-                          : ''}
-                      </p>
+                      <CredentialActions
+                        credential={cred}
+                        onChanged={(msg) => {
+                          setActionSuccess(msg)
+                          setRefreshTick((n) => n + 1)
+                        }}
+                        onError={(msg) => setActionError(msg || null)}
+                      />
                     </div>
-                    <CredentialActions
-                      credential={cred}
-                      onChanged={(msg) => {
-                        setActionSuccess(msg)
-                        setRefreshTick((n) => n + 1)
-                      }}
-                      onError={(msg) => setActionError(msg || null)}
-                    />
+                    {qrVisibleId === cred.id && (
+                      <div className="flex flex-wrap items-center gap-4 rounded border border-border bg-background/60 p-3">
+                        <img
+                          src={`/api/credentials/${cred.id}/qr?format=svg`}
+                          alt={`Código QR de verificación para ${cred.credentialNumber}`}
+                          className="h-28 w-28 rounded border border-border bg-surface p-1"
+                        />
+                        <p className="max-w-xs text-xs text-muted">
+                          Este QR apunta únicamente a la URL de verificación autenticada. Quien lo escanee
+                          debe iniciar sesión con rol Verifier o Admin.
+                        </p>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

@@ -448,6 +448,13 @@ public sealed class CredentialService(StudentDbContext db) : ICredentialService
         return ServiceResult<CredentialDto>.Ok((await GetByIdAsync(credential.Id, cancellationToken))!);
     }
 
+    public Task<string?> GetVerificationTokenAsync(Guid id, CancellationToken cancellationToken = default) =>
+        db.Credentials
+            .AsNoTracking()
+            .Where(c => c.Id == id)
+            .Select(c => c.VerificationToken)
+            .SingleOrDefaultAsync(cancellationToken);
+
     private async Task<ServiceResult<DateTime>> ResolveExpiresAtAsync(
         DateTime utcNow,
         DateTime? requestedExpiresAt,

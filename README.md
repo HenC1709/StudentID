@@ -1,7 +1,7 @@
 # StudentID — Northbridge Institute
 
 Sistema de gestión y verificación de credenciales estudiantiles.  
-Estado actual: **Sprint 4 — Credential Management** (emisión `CRD-YYYY-NNNN` con tokens criptográficos, renovación atómica en transacción con `Superseded` + `ReplacedByCredentialId`, suspensión, reactivación/revocación por rol `D-009`, historial preservado y auditoría).
+Estado actual: **Sprint 5 — Authenticated Verification** (verificación autenticada exclusiva para `Verifier` y `Admin` según `D-001`, generación de QR `QRCoder`, verificación manual por número/token, foto autenticada ligada a credencial, rate limiting `30/min` por usuario y auditoría `CredentialVerified` con `ShortHash`).
 
 Las decisiones de especificación están registradas en [docs/DECISIONS.md](docs/DECISIONS.md) y las reglas de trabajo en [AGENTS.md](AGENTS.md).
 
@@ -40,6 +40,7 @@ StudentID/
 ### Backend (`net10.0`)
 - `Microsoft.EntityFrameworkCore.Sqlite` `10.0.16` (`StudentID.Infrastructure`)
 - `Microsoft.AspNetCore.Identity.EntityFrameworkCore` `10.0.16` (`StudentID.Infrastructure`)
+- `QRCoder` `1.10.0` (`StudentID.Infrastructure` — generación de QR PNG/SVG en C# puro para verificación y futuro PDF CR80)
 - `Microsoft.EntityFrameworkCore.Design` `10.0.16` (`StudentID.Api`, `PrivateAssets="all"`)
 - `Microsoft.AspNetCore.Mvc.Testing` `10.0.16` (`StudentID.Tests`)
 - `Microsoft.NET.Test.Sdk` `17.14.1` (`StudentID.Tests` — revisión programada para Sprint 8)
