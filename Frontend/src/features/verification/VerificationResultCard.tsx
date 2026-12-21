@@ -59,7 +59,7 @@ export function VerificationResultCard({ result }: { result: VerificationRespons
 
       {cred ? (
         <div className="grid gap-5 p-5 sm:grid-cols-[144px_1fr]">
-          <div className="mx-auto flex aspect-[3/4] w-36 items-center justify-center overflow-hidden rounded border border-border bg-background sm:mx-0">
+          <div className="mx-auto flex aspect-3/4 w-36 items-center justify-center overflow-hidden rounded border border-border bg-background sm:mx-0">
             {cred.hasPhoto && cred.photoUrl ? (
               <img
                 src={cred.photoUrl}

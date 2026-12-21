@@ -186,7 +186,7 @@ export function IdCardStudioPage() {
         <span className="text-xs text-muted">Proporción CR80 (1.586:1)</span>
       </div>
 
-      <div className="grid gap-8 xl:grid-cols-2 print:block print:gap-0">
+      <div className="grid gap-8 xl:grid-cols-2 print:block">
         {showFront && (
           <div className="space-y-2 print:space-y-0">
             <p className="text-xs font-semibold tracking-wider text-muted uppercase print:hidden">
@@ -194,12 +194,22 @@ export function IdCardStudioPage() {
             </p>
             <article
               aria-label="Frente de la credencial"
-              className="cr80-print-card mx-auto flex aspect-[85.6/53.98] w-full max-w-[440px] flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-sm print:mx-0 print:max-w-none"
+              className="cr80-print-card mx-auto flex aspect-8560/5398 w-full max-w-110 flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-sm print:mx-0 print:max-w-none"
             >
               <div className="flex items-center gap-3 bg-primary px-4 py-2.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-accent text-xs font-bold text-surface">
-                  {monogram}
-                </div>
+                {card.hasInstitutionLogo && card.institutionLogoUrl ? (
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-surface p-0.5">
+                    <img
+                      src={card.institutionLogoUrl}
+                      alt={`Logotipo de ${card.institutionName}`}
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-accent text-xs font-bold text-surface">
+                    {monogram}
+                  </div>
+                )}
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-surface">{card.institutionName}</p>
                   <p className="text-[10px] tracking-widest text-border uppercase">
@@ -210,7 +220,7 @@ export function IdCardStudioPage() {
               <div className="h-1 bg-accent" />
 
               <div className="flex flex-1 items-center gap-4 px-4 py-3">
-                <div className="flex aspect-[20/26] w-[24%] shrink-0 items-center justify-center overflow-hidden rounded-sm border border-border bg-background">
+                <div className="flex aspect-10/13 w-6/25 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-border bg-background">
                   {card.hasPhoto && card.studentPhotoUrl ? (
                     <img
                       src={card.studentPhotoUrl}
@@ -260,7 +270,7 @@ export function IdCardStudioPage() {
             </p>
             <article
               aria-label="Reverso de la credencial"
-              className="cr80-print-card mx-auto flex aspect-[85.6/53.98] w-full max-w-[440px] flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-sm print:mx-0 print:max-w-none"
+              className="cr80-print-card mx-auto flex aspect-8560/5398 w-full max-w-110 flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-sm print:mx-0 print:max-w-none"
             >
               <div className="h-2.5 bg-primary" />
 

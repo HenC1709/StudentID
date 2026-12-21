@@ -185,6 +185,18 @@ describe('Authentication and role-based routing', () => {
       if (url === '/api/auth/me') {
         return jsonResponse(adminUser, 200)
       }
+      if (url === '/api/dashboard') {
+        return jsonResponse({
+          totalStudents: 0,
+          activeStudents: 0,
+          activeCredentials: 0,
+          expiredCredentials: 0,
+          suspendedCredentials: 0,
+          recentStudents: [],
+          recentCredentialActivity: [],
+          programDistribution: [],
+        })
+      }
       if (url === '/api/auth/csrf') {
         return jsonResponse({ token: 'csrf-logout-token' }, 200)
       }
@@ -199,7 +211,7 @@ describe('Authentication and role-based routing', () => {
     const user = userEvent.setup()
     renderAt('/')
 
-    expect(await screen.findByRole('heading', { name: 'Bienvenido, Ada Admin' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Panel institucional' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
 
     await waitFor(() => {
