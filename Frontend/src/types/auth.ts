@@ -9,8 +9,15 @@ export interface CurrentUser {
 
 export interface InstitutionSettings {
   institutionName: string
-  logoPath: string | null
+  hasLogo: boolean
+  logoUrl: string | null
   verificationInstructions: string
   defaultCredentialValidityMonths: number
   updatedAt: string
+}
+
+export interface UpdateInstitutionSettingsPayload {
+  institutionName: string
+  verificationInstructions: string
+  defaultCredentialValidityMonths: number
 }

@@ -49,12 +49,14 @@ public sealed class CredentialCardService(
             ? "Expired"
             : data.Status.ToString();
         var hasPhoto = !string.IsNullOrWhiteSpace(data.PhotoPath);
+        var hasLogo = !string.IsNullOrWhiteSpace(data.LogoPath);
 
         return new CredentialCardDto(
             data.CredentialId,
             data.StudentId,
             data.InstitutionName,
-            data.LogoPath,
+            hasLogo,
+            hasLogo ? "/api/institution-settings/logo" : null,
             data.VerificationInstructions,
             data.FirstName,
             data.LastName,
@@ -86,6 +88,7 @@ public sealed class CredentialCardService(
 
         var qrPngBytes = qrCodeService.GeneratePng(data.VerificationToken, pixelsPerModule: 8);
         var photoBytes = LoadPhotoBytes(data.PhotoPath);
+        var logoBytes = LoadPhotoBytes(data.LogoPath);
         var initials = BuildInitials(data.FirstName, data.LastName);
         var monogram = BuildInstitutionMonogram(data.InstitutionName);
 
@@ -111,13 +114,24 @@ public sealed class CredentialCardService(
                         {
                             header.ConstantItem(7, Unit.Millimetre)
                                 .Height(7, Unit.Millimetre)
-                                .Background(ColorAccent)
+                                .Background(logoBytes is not null ? ColorSurface : ColorAccent)
+                                .Padding(logoBytes is not null ? 0.5f : 0f, Unit.Millimetre)
                                 .AlignMiddle()
                                 .AlignCenter()
-                                .Text(monogram)
-                                .FontColor(ColorSurface)
-                                .FontSize(7f)
-                                .Bold();
+                                .Element(logoBox =>
+                                {
+                                    if (logoBytes is not null)
+                                    {
+                                        logoBox.Image(logoBytes).FitArea();
+                                    }
+                                    else
+                                    {
+                                        logoBox.Text(monogram)
+                                            .FontColor(ColorSurface)
+                                            .FontSize(7f)
+                                            .Bold();
+                                    }
+                                });
 
                             header.ConstantItem(2.5f, Unit.Millimetre);
 

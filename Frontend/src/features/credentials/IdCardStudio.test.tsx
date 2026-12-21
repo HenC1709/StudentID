@@ -25,7 +25,8 @@ const CARD_PREVIEW: CredentialCardPreview = {
   credentialId: 'cred-1',
   studentId: 'stu-1',
   institutionName: 'Northbridge Institute',
-  institutionLogoPath: null,
+  hasInstitutionLogo: true,
+  institutionLogoUrl: '/api/institution-settings/logo',
   verificationInstructions: 'Verification must be performed by authorized institutional staff who must sign in to StudentID.',
   studentFirstName: 'Ada',
   studentLastName: 'Lovelace',
@@ -97,6 +98,10 @@ describe('ID Card Studio flows (Sprint 6)', () => {
 
     expect(within(front).getByText('Ada Lovelace')).toBeInTheDocument()
     expect(within(front).getByText('STU-2026-0001')).toBeInTheDocument()
+    expect(within(front).getByAltText('Logotipo de Northbridge Institute')).toHaveAttribute(
+      'src',
+      '/api/institution-settings/logo',
+    )
     expect(within(front).getByAltText('Fotografía de Ada Lovelace')).toHaveAttribute(
       'src',
       '/api/students/stu-1/photo',

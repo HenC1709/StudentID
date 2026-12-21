@@ -35,7 +35,8 @@ export interface CredentialCardPreview {
   credentialId: string
   studentId: string
   institutionName: string
-  institutionLogoPath: string | null
+  hasInstitutionLogo: boolean
+  institutionLogoUrl: string | null
   verificationInstructions: string
   studentFirstName: string
   studentLastName: string

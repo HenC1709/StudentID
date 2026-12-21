@@ -96,6 +96,9 @@ builder.Services.AddScoped<IStudentService, StudentService>();
 builder.Services.AddScoped<ICredentialService, CredentialService>();
 builder.Services.AddScoped<ICredentialCardService, CredentialCardService>();
 builder.Services.AddScoped<IVerificationService, VerificationService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IAuditService, AuditService>();
+builder.Services.AddScoped<IUserManagementService, UserManagementService>();
 builder.Services.AddControllers();
 
 var frontendBaseUrl = builder.Configuration["Frontend:BaseUrl"];

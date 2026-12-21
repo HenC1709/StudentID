@@ -1,9 +1,16 @@
-import type { CurrentUser, InstitutionSettings } from '../types/auth'
+import type { AuditListQuery, AuditLogItem } from '../types/audit'
+import type {
+  CurrentUser,
+  InstitutionSettings,
+  UpdateInstitutionSettingsPayload,
+  UserRole,
+} from '../types/auth'
 import type {
   CredentialCardPreview,
   CredentialListQuery,
   CredentialRecord,
 } from '../types/credentials'
+import type { DashboardSummary } from '../types/dashboard'
 import type {
   AcademicProgram,
   PagedResponse,
@@ -12,6 +19,7 @@ import type {
   StudentListItem,
   StudentListQuery,
 } from '../types/students'
+import type { CreateUserPayload, UserListItem } from '../types/users'
 import type { VerificationResponse } from '../types/verification'
 
 export class ApiError extends Error {
@@ -144,6 +152,59 @@ export async function logoutRequest(): Promise<void> {
 
 export function fetchInstitutionSettings(signal?: AbortSignal): Promise<InstitutionSettings> {
   return requestJson<InstitutionSettings>('/api/institution-settings', { signal })
+}
+
+export function updateInstitutionSettings(
+  payload: UpdateInstitutionSettingsPayload,
+): Promise<InstitutionSettings> {
+  return requestJson<InstitutionSettings>('/api/institution-settings', {
+    method: 'PUT',
+    body: payload,
+  })
+}
+
+export async function uploadInstitutionLogo(file: File): Promise<InstitutionSettings> {
+  const csrfToken = await ensureCsrfToken()
+  const formData = new FormData()
+  formData.append('file', file)
+
+  const response = await fetch('/api/institution-settings/logo', {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+      'X-CSRF-TOKEN': csrfToken,
+    },
+    body: formData,
+  })
+
+  if (!response.ok) {
+    if (response.status === 400) {
+      resetCsrfToken()
+    }
+    throw new ApiError(response.status, await parseErrorMessage(response))
+  }
+
+  return (await response.json()) as InstitutionSettings
+}
+
+export function listUsers(signal?: AbortSignal): Promise<UserListItem[]> {
+  return requestJson<UserListItem[]>('/api/users', { signal })
+}
+
+export function createUser(payload: CreateUserPayload): Promise<UserListItem> {
+  return requestJson<UserListItem>('/api/users', { method: 'POST', body: payload })
+}
+
+export function updateUserRole(id: string, role: UserRole): Promise<UserListItem> {
+  return requestJson<UserListItem>(`/api/users/${id}/role`, { method: 'PUT', body: { role } })
+}
+
+export function updateUserStatus(id: string, isActive: boolean): Promise<UserListItem> {
+  return requestJson<UserListItem>(`/api/users/${id}/status`, {
+    method: 'PUT',
+    body: { isActive },
+  })
 }
 
 export function listPrograms(activeOnly = false, signal?: AbortSignal): Promise<AcademicProgram[]> {
@@ -316,4 +377,25 @@ export function verifyCredentialByNumber(
     `/api/verify/by-number/${encodeURIComponent(credentialNumber.trim())}`,
     { signal },
   )
+}
+
+export function getDashboard(signal?: AbortSignal): Promise<DashboardSummary> {
+  return requestJson<DashboardSummary>('/api/dashboard', { signal })
+}
+
+export function listAuditLogs(
+  query: AuditListQuery,
+  signal?: AbortSignal,
+): Promise<PagedResponse<AuditLogItem>> {
+  const params = new URLSearchParams()
+  if (query.action) params.set('action', query.action)
+  if (query.entityType) params.set('entityType', query.entityType)
+  if (query.actor?.trim()) params.set('actor', query.actor.trim())
+  if (query.from) params.set('from', `${query.from}T00:00:00.000Z`)
+  if (query.to) params.set('to', `${query.to}T23:59:59.999Z`)
+  if (query.page && query.page > 1) params.set('page', String(query.page))
+  if (query.pageSize) params.set('pageSize', String(query.pageSize))
+
+  const qs = params.toString()
+  return requestJson<PagedResponse<AuditLogItem>>(`/api/audit${qs ? `?${qs}` : ''}`, { signal })
 }

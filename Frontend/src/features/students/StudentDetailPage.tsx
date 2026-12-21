@@ -198,7 +198,7 @@ export function StudentDetailPage() {
 
       <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
         <section className="space-y-3 rounded-md border border-border bg-surface p-5">
-          <div className="mx-auto flex aspect-[3/4] w-44 items-center justify-center overflow-hidden rounded border border-border bg-background">
+          <div className="mx-auto flex aspect-3/4 w-44 items-center justify-center overflow-hidden rounded border border-border bg-background">
             {student.hasPhoto && student.photoUrl ? (
               <img
                 src={`${student.photoUrl}?v=${photoVersion}`}

@@ -1,7 +1,7 @@
 # StudentID — Northbridge Institute
 
 Sistema de gestión y verificación de credenciales estudiantiles.  
-Estado actual: **Sprint 6 — ID Card Studio** (diseño institucional CR80 `85.60 mm × 53.98 mm`, vista previa frente/reverso, impresión `@media print` y exportación PDF exacta CR80 de 2 páginas con `QuestPDF`).
+Estado actual: **Sprint 7 — Audit History, Dashboard, User Management & Institution Settings** (dashboard operativo con métricas reales SQLite sobre la credencial actual `D-013`, distribución por programa, historial de auditoría inmutable con filtros/paginación y restricción de `Registrar` `D-009`, gestión de usuarios con roles y desactivación lógica `AdminOnly`, edición de `InstitutionSettings` con carga de logotipo institucional reflejado en CR80/PDF, y script `dev.ps1` para arranque local unificado).
 
 Las decisiones de especificación están registradas en [docs/DECISIONS.md](docs/DECISIONS.md) y las reglas de trabajo en [AGENTS.md](AGENTS.md).
 
@@ -19,6 +19,7 @@ Versiones verificadas en el entorno de desarrollo:
 StudentID/
 ├── AGENTS.md
 ├── README.md
+├── dev.ps1                         # Arranque unificado Backend + Frontend en PowerShell
 ├── dotnet-tools.json               # Herramienta local dotnet-ef (10.0.16)
 ├── Backend/
 │   ├── StudentID.slnx
@@ -103,7 +104,19 @@ Requisitos de contraseña de Identity: mínimo 8 caracteres, mayúscula, minúsc
 
 ## Arranque en desarrollo
 
-En dos terminales PowerShell:
+Opción rápida (un solo comando en PowerShell desde la raíz del repositorio):
+
+```powershell
+# Arranca Backend (http://localhost:5183) y Frontend (http://localhost:5173)
+.\dev.ps1
+
+# Opcional: aplicar migraciones pendientes explícitamente antes de arrancar (respeta D-013)
+.\dev.ps1 -Migrate
+```
+
+Pulsa `Ctrl+C` para detener ambos servidores.
+
+Alternativa manual en dos terminales PowerShell:
 
 ```powershell
 # Terminal 1 — Backend (http://localhost:5183)

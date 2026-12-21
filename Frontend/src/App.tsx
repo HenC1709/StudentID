@@ -1,9 +1,11 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { AuthProvider } from './context/AuthProvider'
 import { useAuth } from './context/authContext'
+import { AuditHistoryPage } from './features/audit/AuditHistoryPage'
 import { LoginPage } from './features/auth/LoginPage'
 import { CredentialsListPage } from './features/credentials/CredentialsListPage'
 import { IdCardStudioPage } from './features/credentials/IdCardStudioPage'
+import { DashboardPage } from './features/dashboard/DashboardPage'
 import { InstitutionSettingsPage } from './features/settings/InstitutionSettingsPage'
 import { AcademicProgramsPage } from './features/students/AcademicProgramsPage'
 import { StudentDetailPage } from './features/students/StudentDetailPage'
@@ -11,8 +13,7 @@ import { StudentFormPage } from './features/students/StudentFormPage'
 import { StudentsListPage } from './features/students/StudentsListPage'
 import { ManualVerifyPage } from './features/verification/ManualVerifyPage'
 import { VerifyCredentialPage } from './features/verification/VerifyCredentialPage'
-import { HomePage } from './features/workspace/HomePage'
-import { ModulePendingPage } from './features/workspace/ModulePendingPage'
+import { UsersPage } from './features/users/UsersPage'
 import { AppLayout } from './layouts/AppLayout'
 import { getDefaultRouteForRole } from './routes/navigation'
 import { ProtectedRoute } from './routes/ProtectedRoute'
@@ -36,23 +37,14 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route element={<ProtectedRoute allowedRoles={['Admin', 'Registrar']} />}>
-            <Route path="/" element={<HomePage />} />
+            <Route path="/" element={<DashboardPage />} />
             <Route path="/students" element={<StudentsListPage />} />
             <Route path="/students/new" element={<StudentFormPage />} />
             <Route path="/students/:id" element={<StudentDetailPage />} />
             <Route path="/students/:id/edit" element={<StudentFormPage />} />
             <Route path="/credentials" element={<CredentialsListPage />} />
             <Route path="/credentials/:id/card" element={<IdCardStudioPage />} />
-            <Route
-              path="/audit"
-              element={
-                <ModulePendingPage
-                  title="Historial de auditoría"
-                  sprint="Sprint 7"
-                  description="La consulta filtrada de registros de auditoría se implementará en el Sprint 7."
-                />
-              }
-            />
+            <Route path="/audit" element={<AuditHistoryPage />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['Admin', 'Verifier']} />}>
@@ -62,16 +54,7 @@ export function AppRoutes() {
 
           <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>
             <Route path="/students/programs" element={<AcademicProgramsPage />} />
-            <Route
-              path="/users"
-              element={
-                <ModulePendingPage
-                  title="Gestión de usuarios"
-                  sprint="Sprint 7"
-                  description="La administración de cuentas y asignación de roles se implementará en el Sprint 7."
-                />
-              }
-            />
+            <Route path="/users" element={<UsersPage />} />
             <Route path="/settings" element={<InstitutionSettingsPage />} />
           </Route>
         </Route>
