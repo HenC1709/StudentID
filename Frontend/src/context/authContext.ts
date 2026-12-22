@@ -6,6 +6,7 @@ export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated'
 export interface AuthContextValue {
   user: CurrentUser | null
   status: AuthStatus
+  suppressReturnPath: boolean
   login: (email: string, password: string) => Promise<CurrentUser>
   logout: () => Promise<void>
 }

@@ -249,6 +249,11 @@ public sealed class UserManagementService(
                 string.Join(" ", updateResult.Errors.Select(e => e.Description)));
         }
 
+        if (!user.IsActive)
+        {
+            await userManager.UpdateSecurityStampAsync(user);
+        }
+
         db.AuditLogs.Add(new AuditLog
         {
             Id = Guid.NewGuid(),

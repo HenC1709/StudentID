@@ -219,4 +219,51 @@ describe('Authentication and role-based routing', () => {
     })
     expect(logoutCsrfHeader).toBe('csrf-logout-token')
   })
+
+  it('clears previous route on explicit logout so next user lands on their own default route', async () => {
+    const adminUser: CurrentUser = {
+      id: 'u-admin',
+      email: 'admin@northbridge.edu',
+      fullName: 'Ada Admin',
+      role: 'Admin',
+    }
+    const verifierUser: CurrentUser = {
+      id: 'u-verifier',
+      email: 'verifier@northbridge.edu',
+      fullName: 'Valeria Verifier',
+      role: 'Verifier',
+    }
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url === '/api/auth/me') return jsonResponse(adminUser, 200)
+      if (url === '/api/institution-settings/branding') {
+        return jsonResponse({
+          institutionName: 'Northbridge Institute',
+          hasLogo: false,
+          logoUrl: null,
+          updatedAt: '2026-12-20T00:00:00Z',
+        })
+      }
+      if (url === '/api/users') return jsonResponse([], 200)
+      if (url === '/api/auth/csrf') return jsonResponse({ token: 'csrf-switch' }, 200)
+      if (url === '/api/auth/logout') return new Response(null, { status: 204 })
+      if (url === '/api/auth/login') return jsonResponse(verifierUser, 200)
+      throw new Error(`Unexpected fetch: ${url}`)
+    })
+
+    const user = userEvent.setup()
+    renderAt('/users')
+
+    expect(await screen.findByRole('heading', { name: 'Gestión de usuarios' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Correo institucional'), 'verifier@northbridge.edu')
+    await user.type(screen.getByLabelText('Contraseña'), 'VerifyPass#2026')
+    await user.click(screen.getByRole('button', { name: 'Ingresar' }))
+
+    // Verifier must land on /verify, NOT /users (HTTP 403)
+    expect(await screen.findByRole('heading', { name: 'Verificación de credenciales' })).toBeInTheDocument()
+  })
 })

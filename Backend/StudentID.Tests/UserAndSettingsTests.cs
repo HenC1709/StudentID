@@ -132,10 +132,30 @@ public sealed class UserAndSettingsTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, roleResp.StatusCode);
         Assert.Equal(Roles.Verifier, (await roleResp.Content.ReadFromJsonAsync<UserListItemDto>())!.Role);
 
-        // Admin deactivates the user => user cannot sign in
+        // Active session for the newly created user works before deactivation
+        using var staffClient = CreateClient();
+        var staffAnonCsrf = (await staffClient.GetFromJsonAsync<CsrfTokenResponse>("/api/auth/csrf"))!.Token;
+        using (var staffLogin = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+        {
+            Content = JsonContent.Create(new LoginRequest("newstaff@northbridge.edu", newPassword))
+        })
+        {
+            staffLogin.Headers.Add("X-CSRF-TOKEN", staffAnonCsrf);
+            Assert.Equal(HttpStatusCode.OK, (await staffClient.SendAsync(staffLogin)).StatusCode);
+        }
+
+        var meBeforeDeactivation = await staffClient.GetAsync("/api/auth/me");
+        Assert.Equal(HttpStatusCode.OK, meBeforeDeactivation.StatusCode);
+        Assert.Equal("nosniff", meBeforeDeactivation.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Equal("DENY", meBeforeDeactivation.Headers.GetValues("X-Frame-Options").Single());
+        Assert.Equal("no-referrer", meBeforeDeactivation.Headers.GetValues("Referrer-Policy").Single());
+
+        // Admin deactivates the user => existing session is immediately invalidated AND new logins fail (401)
         var deactResp = await PutJsonWithCsrfAsync(adminClient, $"/api/users/{created.Id}/status", new UpdateUserStatusRequest(false), csrf);
         Assert.Equal(HttpStatusCode.OK, deactResp.StatusCode);
         Assert.False((await deactResp.Content.ReadFromJsonAsync<UserListItemDto>())!.IsActive);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await staffClient.GetAsync("/api/auth/me")).StatusCode);
 
         using var deactivatedLoginClient = CreateClient();
         var anonCsrf = (await deactivatedLoginClient.GetFromJsonAsync<CsrfTokenResponse>("/api/auth/csrf"))!.Token;
@@ -219,6 +239,14 @@ public sealed class UserAndSettingsTests : IDisposable
 
         using var anonClient = CreateClient();
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonClient.GetAsync(withLogo.LogoUrl)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonClient.GetAsync("/api/institution-settings/branding")).StatusCode);
+
+        // Any authenticated role can fetch branding for sidebar/header live feedback
+        var branding = await regClient.GetFromJsonAsync<InstitutionBrandingDto>("/api/institution-settings/branding");
+        Assert.NotNull(branding);
+        Assert.Equal("Northbridge Technical University", branding.InstitutionName);
+        Assert.True(branding.HasLogo);
+        Assert.Equal("/api/institution-settings/logo", branding.LogoUrl);
 
         // Seed program + student + credential and verify card preview & CR80 PDF use updated institution + logo
         var progResp = await PostJsonWithCsrfAsync(adminClient, "/api/programs", new CreateAcademicProgramRequest("CS-7B", "CS"), adminCsrf);

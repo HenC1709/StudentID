@@ -6,6 +6,7 @@ import { AuthContext, type AuthStatus } from './authContext'
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<CurrentUser | null>(null)
   const [status, setStatus] = useState<AuthStatus>('loading')
+  const [suppressReturnPath, setSuppressReturnPath] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -31,6 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const loggedInUser = await loginRequest(email, password)
+    setSuppressReturnPath(false)
     setUser(loggedInUser)
     setStatus('authenticated')
     return loggedInUser
@@ -40,13 +42,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await logoutRequest()
     } finally {
+      setSuppressReturnPath(true)
       setUser(null)
       setStatus('unauthenticated')
     }
   }, [])
 
   return (
-    <AuthContext.Provider value={{ user, status, login, logout }}>
+    <AuthContext.Provider value={{ user, status, suppressReturnPath, login, logout }}>
       {children}
     </AuthContext.Provider>
   )

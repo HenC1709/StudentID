@@ -1,7 +1,7 @@
 # StudentID — Northbridge Institute
 
 Sistema de gestión y verificación de credenciales estudiantiles.  
-Estado actual: **Sprint 7 — Audit History, Dashboard, User Management & Institution Settings** (dashboard operativo con métricas reales SQLite sobre la credencial actual `D-013`, distribución por programa, historial de auditoría inmutable con filtros/paginación y restricción de `Registrar` `D-009`, gestión de usuarios con roles y desactivación lógica `AdminOnly`, edición de `InstitutionSettings` con carga de logotipo institucional reflejado en CR80/PDF, y script `dev.ps1` para arranque local unificado).
+Estado actual: **MVP completado — Sprint 8 (QA, E2E Playwright, endurecimiento de seguridad y Release)** (branding institucional vivo en barra lateral/cabecera con logo y nombre institucional, suite E2E Playwright de 11 pasos + responsive `320 px`, invalidación inmediata de sesiones al desactivar usuarios, cabeceras de seguridad globales, `AllowedHosts` restringido, contraste WCAG AA y builds Release verificados).
 
 Las decisiones de especificación están registradas en [docs/DECISIONS.md](docs/DECISIONS.md) y las reglas de trabajo en [AGENTS.md](AGENTS.md).
 
@@ -45,7 +45,7 @@ StudentID/
 - `QuestPDF` `2026.9.2` (`StudentID.Infrastructure` — licencia Community, generación PDF exacta CR80 de 2 páginas frente/reverso)
 - `Microsoft.EntityFrameworkCore.Design` `10.0.16` (`StudentID.Api`, `PrivateAssets="all"`)
 - `Microsoft.AspNetCore.Mvc.Testing` `10.0.16` (`StudentID.Tests`)
-- `Microsoft.NET.Test.Sdk` `17.14.1` (`StudentID.Tests` — revisión programada para Sprint 8)
+- `Microsoft.NET.Test.Sdk` `17.14.1` (`StudentID.Tests` — revisado en Sprint 8, `0` vulnerabilidades, mantenido estable)
 - `xunit` `2.9.3`
 - `xunit.runner.visualstudio` `3.1.4`
 - `coverlet.collector` `6.0.4`
@@ -60,6 +60,7 @@ StudentID/
 - `@types/node` `26.6.12`, `@types/react` `19.3.4`, `@types/react-dom` `19.3.0`
 - `eslint` `10.17.0`, `@eslint/js` `10.0.1`, `typescript-eslint` `8.76.0`, `eslint-plugin-react-hooks` `7.1.1`, `eslint-plugin-react-refresh` `0.5.8`, `globals` `17.15.0`
 - `vitest` `5.1.2`, `@testing-library/react` `16.3.3`, `@testing-library/dom` `10.4.2`, `@testing-library/jest-dom` `8.0.0`, `@testing-library/user-event` `14.6.15`, `jsdom` `31.3.0`
+- `@playwright/test` `1.66.1` (E2E Chromium contra Backend + Frontend + SQLite temporal aislado)
 
 ## Instalación
 
@@ -139,17 +140,55 @@ El servidor de desarrollo de Vite redirige `/api` hacia `http://localhost:5183`.
 ## Ejecución de pruebas, lint y compilación
 
 ```powershell
-# Backend
+# Backend (38 pruebas unitarias y de integración xUnit)
 dotnet build Backend/StudentID.slnx
 dotnet test Backend/StudentID.slnx
 
-# Frontend
+# Frontend (ESLint, TypeScript, 29 pruebas Vitest + RTL, build de producción)
 npm --prefix Frontend run lint
 npm --prefix Frontend run typecheck
 npm --prefix Frontend test
 npm --prefix Frontend run build
+
+# End-to-End con Playwright (descargar Chromium la primera vez)
+npm --prefix Frontend exec -- playwright install chromium
+npm --prefix Frontend run test:e2e
 ```
+
+Playwright levanta una base de datos SQLite temporal en `%TEMP%\studentid-playwright-e2e` y puertos dedicados (`5199` / `5179`) sin modificar tu base de datos local `App_Data/studentid.db`.
 
 ## Build y arranque en producción
 
-Pendiente de sprints posteriores (Sprint 8). En esta fase solo se generan compilaciones de verificación (`dotnet build` y `npm --prefix Frontend run build`).
+1. **Generar artefactos de producción:**
+
+```powershell
+# Backend Release
+dotnet publish Backend/StudentID.Api/StudentID.Api.csproj -c Release -o .\publish\api
+
+# Frontend estático (salida en Frontend/dist/)
+npm --prefix Frontend run build
+```
+
+2. **Aplicar migraciones en la base de datos SQLite objetivo (manual según `D-013`):**
+
+```powershell
+dotnet tool run dotnet-ef database update --project Backend/StudentID.Infrastructure --startup-project Backend/StudentID.Api
+```
+
+3. **Arrancar la API en modo `Production` (PowerShell):**
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Production"
+$env:ASPNETCORE_URLS = "http://localhost:5183"
+$env:AllowedHosts = "localhost;127.0.0.1"
+$env:Frontend__BaseUrl = "https://tu-dominio-institucional.edu"
+$env:ConnectionStrings__DefaultConnection = "Data Source=App_Data/studentid.db"
+$env:Storage__PhotosPath = "App_Data/photos"
+
+dotnet .\publish\api\StudentID.Api.dll
+```
+
+Notas operativas para producción:
+- Despliega detrás de un proxy inverso HTTPS (Nginx/IIS/Caddy) que sirva los archivos estáticos de `Frontend/dist/` (con fallback SPA a `index.html`) y reenvíe `/api/*` a la API ASP.NET Core; así las cookies `HttpOnly` + `SameSite=Lax` operan bajo mismo origen y TLS (`CookieSecurePolicy.SameAsRequest`).
+- El bootstrap del administrador inicial **nunca** se ejecuta en `Production`; provisiona el primer `Admin` antes de pasar a producción o mediante migración/proceso controlado fuera de código fuente.
+- Configura `AllowedHosts` y `Frontend__BaseUrl` con el dominio real del despliegue (por defecto `appsettings.json` restringe `AllowedHosts` a `localhost;127.0.0.1`).

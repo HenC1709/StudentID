@@ -3,6 +3,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using StudentID.Api.Middleware;
 using StudentID.Core.Constants;
+using StudentID.Core.DTOs;
 using StudentID.Core.Interfaces;
 using StudentID.Infrastructure.Identity;
 using StudentID.Infrastructure.Persistence;
@@ -50,6 +51,11 @@ builder.Services
     })
     .AddEntityFrameworkStores<StudentDbContext>()
     .AddDefaultTokenProviders();
+
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+{
+    options.ValidationInterval = TimeSpan.Zero;
+});
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -120,6 +126,27 @@ if (app.Environment.IsDevelopment() && !EF.IsDesignTime)
 {
     await IdentitySeeder.SeedDevelopmentAsync(app.Services, app.Configuration, app.Logger);
 }
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler(errorApp =>
+    {
+        errorApp.Run(async context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            context.Response.ContentType = "application/json";
+            await context.Response.WriteAsJsonAsync(new ApiErrorResponse("An unexpected error occurred."));
+        });
+    });
+}
+
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    await next();
+});
 
 app.UseRouting();
 
