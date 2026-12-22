@@ -175,6 +175,14 @@ describe('User management and Institution settings flows (Sprint 7B)', () => {
 
       if (url === '/api/auth/me') return jsonResponse(ADMIN_USER)
       if (url === '/api/auth/csrf') return jsonResponse({ token: 'csrf-settings' })
+      if (url === '/api/institution-settings/branding' && method === 'GET') {
+        return jsonResponse({
+          institutionName: initialSettings.institutionName,
+          hasLogo: initialSettings.hasLogo,
+          logoUrl: initialSettings.logoUrl,
+          updatedAt: initialSettings.updatedAt,
+        })
+      }
       if (url === '/api/institution-settings' && method === 'GET') {
         return jsonResponse(initialSettings)
       }
@@ -246,6 +254,11 @@ describe('User management and Institution settings flows (Sprint 7B)', () => {
     await user.upload(fileInput, validPng)
     expect(await screen.findByText(/Logotipo actualizado/i)).toBeInTheDocument()
     expect(logoUploaded).toBe(true)
-    expect(screen.getByAltText('Logotipo de Northbridge College')).toBeInTheDocument()
+
+    // Both settings preview and sidebar/mobile branding immediately reflect updated name & logo (without "StudentID")
+    const nav = screen.getByLabelText('Navegación principal')
+    expect(within(nav).getByText('Northbridge College')).toBeInTheDocument()
+    expect(within(nav).queryByText('StudentID')).not.toBeInTheDocument()
+    expect(within(nav).getByAltText('Logotipo de Northbridge College')).toBeInTheDocument()
   })
 })

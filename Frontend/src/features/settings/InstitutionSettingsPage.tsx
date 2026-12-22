@@ -2,6 +2,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import {
   ApiError,
   fetchInstitutionSettings,
+  notifyInstitutionBrandingUpdated,
   updateInstitutionSettings,
   uploadInstitutionLogo,
 } from '../../services/api'
@@ -92,6 +93,12 @@ export function InstitutionSettingsPage() {
       setInstitutionName(updated.institutionName)
       setValidityMonths(String(updated.defaultCredentialValidityMonths))
       setVerificationInstructions(updated.verificationInstructions)
+      notifyInstitutionBrandingUpdated({
+        institutionName: updated.institutionName,
+        hasLogo: updated.hasLogo,
+        logoUrl: updated.logoUrl,
+        updatedAt: updated.updatedAt,
+      })
       setFeedbackSuccess('Configuración institucional guardada correctamente.')
     } catch (err) {
       setFeedbackError(
@@ -124,8 +131,14 @@ export function InstitutionSettingsPage() {
       const updated = await uploadInstitutionLogo(file)
       setSettings(updated)
       setLogoVersion((v) => v + 1)
+      notifyInstitutionBrandingUpdated({
+        institutionName: updated.institutionName,
+        hasLogo: updated.hasLogo,
+        logoUrl: updated.logoUrl,
+        updatedAt: updated.updatedAt,
+      })
       setFeedbackSuccess(
-        'Logotipo actualizado. Se reflejará en el estudio de credenciales CR80 y en los PDFs exportados.',
+        'Logotipo actualizado. Se reflejará en la barra institucional, el estudio CR80 y los PDFs exportados.',
       )
     } catch (err) {
       setFeedbackError(err instanceof ApiError ? err.message : 'No se pudo subir el logotipo.')

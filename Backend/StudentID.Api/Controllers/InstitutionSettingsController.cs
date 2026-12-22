@@ -20,6 +20,14 @@ public sealed class InstitutionSettingsController(
         return settings is null ? NotFound() : Ok(settings);
     }
 
+    [HttpGet("branding")]
+    [Authorize]
+    public async Task<ActionResult<InstitutionBrandingDto>> GetBranding(CancellationToken cancellationToken = default)
+    {
+        var branding = await settingsService.GetBrandingAsync(cancellationToken);
+        return branding is null ? NotFound() : Ok(branding);
+    }
+
     [HttpPut]
     [Authorize(Policy = Policies.AdminOnly)]
     public async Task<ActionResult<InstitutionSettingsDto>> Update(

@@ -5,10 +5,11 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    port: 5173,
+    port: Number(process.env.VITE_PORT ?? 5173),
+    strictPort: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:5183',
+        target: process.env.VITE_API_TARGET ?? 'http://localhost:5183',
         changeOrigin: true,
       },
     },
@@ -16,6 +17,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
     clearMocks: true,
   },
 })

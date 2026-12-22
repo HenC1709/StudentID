@@ -1,13 +1,105 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { useAuth } from '../context/authContext'
 import { getNavItemsForRole } from '../routes/navigation'
+import { fetchInstitutionBranding, INSTITUTION_BRANDING_EVENT } from '../services/api'
+import type { InstitutionBranding } from '../types/auth'
+
+const DEFAULT_BRANDING: InstitutionBranding = {
+  institutionName: 'Northbridge Institute',
+  hasLogo: false,
+  logoUrl: null,
+  updatedAt: '',
+}
+
+function buildMonogram(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase()
+  }
+  return name.slice(0, 2).toUpperCase() || 'IN'
+}
+
+function InstitutionBrand({ branding, compact = false }: { branding: InstitutionBranding; compact?: boolean }) {
+  const logoSrc =
+    branding.hasLogo && branding.logoUrl
+      ? `${branding.logoUrl}${branding.updatedAt ? `?v=${encodeURIComponent(branding.updatedAt)}` : ''}`
+      : null
+
+  return (
+    <div className="flex min-w-0 items-center gap-2.5">
+      <div
+        className={`flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-border ${
+          logoSrc ? 'bg-surface p-1' : 'bg-primary text-surface'
+        } ${compact ? 'h-8 w-8' : 'h-9 w-9'}`}
+      >
+        {logoSrc ? (
+          <img
+            src={logoSrc}
+            alt={`Logotipo de ${branding.institutionName}`}
+            className="h-full w-full object-contain"
+          />
+        ) : (
+          <span className="text-xs font-semibold tracking-tight">
+            {buildMonogram(branding.institutionName)}
+          </span>
+        )}
+      </div>
+      <p
+        className={`min-w-0 font-semibold leading-tight tracking-tight text-primary ${
+          compact ? 'truncate text-sm' : 'line-clamp-2 text-sm'
+        }`}
+      >
+        {branding.institutionName}
+      </p>
+    </div>
+  )
+}
 
 export function AppLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
+  const [branding, setBranding] = useState<InstitutionBranding>(DEFAULT_BRANDING)
+
+  const userId = user?.id
+
+  useEffect(() => {
+    if (!userId) {
+      return
+    }
+
+    const controller = new AbortController()
+    fetchInstitutionBranding(controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setBranding(data)
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setBranding(DEFAULT_BRANDING)
+        }
+      })
+
+    function handleBrandingUpdated(event: Event) {
+      const detail = (event as CustomEvent<InstitutionBranding>).detail
+      if (detail?.institutionName) {
+        setBranding(detail)
+      }
+    }
+
+    window.addEventListener(INSTITUTION_BRANDING_EVENT, handleBrandingUpdated)
+    return () => {
+      controller.abort()
+      window.removeEventListener(INSTITUTION_BRANDING_EVENT, handleBrandingUpdated)
+    }
+  }, [userId])
+
+  useEffect(() => {
+    document.title = branding.institutionName
+  }, [branding.institutionName])
 
   if (!user) {
     return null
@@ -19,7 +111,7 @@ export function AppLayout() {
     setSigningOut(true)
     try {
       await logout()
-      navigate('/login', { replace: true })
+      navigate('/login', { replace: true, state: null })
     } finally {
       setSigningOut(false)
     }
@@ -27,19 +119,14 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen bg-background text-ink lg:flex">
-      <header className="flex items-center justify-between border-b border-border bg-surface px-4 py-3 lg:hidden print:hidden">
-        <div className="min-w-0">
-          <p className="truncate text-[11px] font-medium tracking-wider text-accent uppercase">
-            Northbridge Institute
-          </p>
-          <p className="truncate text-base font-semibold text-primary">StudentID</p>
-        </div>
+      <header className="flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3 lg:hidden print:hidden">
+        <InstitutionBrand branding={branding} compact />
         <button
           type="button"
           onClick={() => setMenuOpen((open) => !open)}
           aria-expanded={menuOpen}
           aria-controls="primary-navigation"
-          className="rounded-md border border-border px-3 py-1.5 text-sm font-medium text-primary hover:bg-background"
+          className="shrink-0 rounded-md border border-border px-3 py-1.5 text-sm font-medium text-primary hover:bg-background"
         >
           {menuOpen ? 'Cerrar' : 'Menú'}
         </button>
@@ -52,11 +139,8 @@ export function AppLayout() {
           menuOpen ? 'block' : 'hidden'
         } border-b border-border bg-surface lg:flex lg:w-60 lg:shrink-0 lg:flex-col lg:border-r lg:border-b-0 print:hidden`}
       >
-        <div className="hidden border-b border-border px-5 py-5 lg:block">
-          <p className="text-[11px] font-medium tracking-wider text-accent uppercase">
-            Northbridge Institute
-          </p>
-          <p className="mt-1 text-lg font-semibold tracking-tight text-primary">StudentID</p>
+        <div className="hidden border-b border-border px-4 py-4 lg:block">
+          <InstitutionBrand branding={branding} />
         </div>
 
         <nav className="flex-1 space-y-1 px-3 py-4">

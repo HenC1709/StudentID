@@ -42,3 +42,8 @@ Thumbs.db
 # Local agent skills
 .agents/
 skills-lock.json
+
+# Local demo data & Playwright artifacts
+local-demo/
+Frontend/playwright-report/
+Frontend/test-results/

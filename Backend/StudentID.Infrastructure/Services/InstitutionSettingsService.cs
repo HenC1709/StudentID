@@ -21,6 +21,27 @@ public sealed class InstitutionSettingsService(
         return row is null ? null : ToDto(row);
     }
 
+    public async Task<InstitutionBrandingDto?> GetBrandingAsync(CancellationToken cancellationToken = default)
+    {
+        var row = await db.InstitutionSettings
+            .AsNoTracking()
+            .Where(s => s.Id == 1)
+            .Select(s => new { s.InstitutionName, s.LogoPath, s.UpdatedAt })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (row is null)
+        {
+            return null;
+        }
+
+        var hasLogo = !string.IsNullOrWhiteSpace(row.LogoPath);
+        return new InstitutionBrandingDto(
+            row.InstitutionName,
+            hasLogo,
+            hasLogo ? "/api/institution-settings/logo" : null,
+            row.UpdatedAt);
+    }
+
     public async Task<ServiceResult<InstitutionSettingsDto>> UpdateAsync(
         UpdateInstitutionSettingsRequest request,
         string actorUserId,

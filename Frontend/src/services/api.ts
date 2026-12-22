@@ -1,6 +1,7 @@
 import type { AuditListQuery, AuditLogItem } from '../types/audit'
 import type {
   CurrentUser,
+  InstitutionBranding,
   InstitutionSettings,
   UpdateInstitutionSettingsPayload,
   UserRole,
@@ -152,6 +153,16 @@ export async function logoutRequest(): Promise<void> {
 
 export function fetchInstitutionSettings(signal?: AbortSignal): Promise<InstitutionSettings> {
   return requestJson<InstitutionSettings>('/api/institution-settings', { signal })
+}
+
+export const INSTITUTION_BRANDING_EVENT = 'institution-branding-updated'
+
+export function fetchInstitutionBranding(signal?: AbortSignal): Promise<InstitutionBranding> {
+  return requestJson<InstitutionBranding>('/api/institution-settings/branding', { signal })
+}
+
+export function notifyInstitutionBrandingUpdated(branding: InstitutionBranding): void {
+  window.dispatchEvent(new CustomEvent<InstitutionBranding>(INSTITUTION_BRANDING_EVENT, { detail: branding }))
 }
 
 export function updateInstitutionSettings(

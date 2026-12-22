@@ -40,7 +40,9 @@ const ADMIN_ACTION_OPTIONS = [
   { value: 'ProgramCreated', label: 'ProgramCreated' },
   { value: 'ProgramUpdated', label: 'ProgramUpdated' },
   { value: 'UserCreated', label: 'UserCreated' },
+  { value: 'UserUpdated', label: 'UserUpdated' },
   { value: 'RoleAssigned', label: 'RoleAssigned' },
+  { value: 'InstitutionSettingsUpdated', label: 'InstitutionSettingsUpdated' },
 ]
 
 export function AuditHistoryPage() {

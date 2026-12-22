@@ -16,6 +16,13 @@ export interface InstitutionSettings {
   updatedAt: string
 }
 
+export interface InstitutionBranding {
+  institutionName: string
+  hasLogo: boolean
+  logoUrl: string | null
+  updatedAt: string
+}
+
 export interface UpdateInstitutionSettingsPayload {
   institutionName: string
   verificationInstructions: string

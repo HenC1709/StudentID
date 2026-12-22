@@ -8,7 +8,7 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
-  const { status, user } = useAuth()
+  const { status, user, suppressReturnPath } = useAuth()
   const location = useLocation()
 
   if (status === 'loading') {
@@ -24,7 +24,7 @@ export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
 
   if (status === 'unauthenticated' || !user) {
     const returnTo = `${location.pathname}${location.search}`
-    return <Navigate to="/login" replace state={{ from: returnTo }} />
+    return <Navigate to="/login" replace state={suppressReturnPath ? null : { from: returnTo }} />
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {

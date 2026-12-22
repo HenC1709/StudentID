@@ -10,6 +10,12 @@ public sealed record InstitutionSettingsDto(
     int DefaultCredentialValidityMonths,
     DateTime UpdatedAt);
 
+public sealed record InstitutionBrandingDto(
+    string InstitutionName,
+    bool HasLogo,
+    string? LogoUrl,
+    DateTime UpdatedAt);
+
 public sealed record UpdateInstitutionSettingsRequest(
     [Required, MaxLength(200)] string InstitutionName,
     [Required, MaxLength(1000)] string VerificationInstructions,
